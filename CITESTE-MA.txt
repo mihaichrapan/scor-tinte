@@ -1,0 +1,42 @@
+SCOR TINTE - aplicatie independenta (fara Claude, fara cont, fara abonament)
+
+Ce e: pagina care calculeaza scorul din poza tintei (pistol aer comprimat 10 m).
+Se instaleaza pe telefon ca aplicatie, merge si fara internet, iar seriile raman pe telefon.
+
+1) PUNE FISIERELE PE UN SERVER CU HTTPS (o singura data)
+   Instalarea ca aplicatie cere adresa https://. Trei variante:
+
+   A. GitHub Pages (gratuit, fara server propriu)
+      - Creeaza un repository public pe github.com, de ex. "scor-tinte".
+      - Incarca TOATE fisierele din acest folder (index.html, sw.js, manifest.webmanifest,
+        iconitele si folderul fonts) in radacina repository-ului.
+      - Settings > Pages > Source: "Deploy from a branch", branch main, folder / (root).
+      - Adresa devine https://NUME.github.io/scor-tinte/
+
+   B. Serverul tau (Nginx / Nginx Proxy Manager / Home Assistant)
+      - Home Assistant: copiaza folderul in /config/www/scor-tinte/
+        si deschide https://ADRESA-HA/local/scor-tinte/index.html
+      - Nginx: pune folderul oriunde servit static, cu certificat HTTPS.
+
+   C. Doar pentru test pe calculator: in acest folder ruleaza  python3 -m http.server 8000
+      si deschide http://localhost:8000
+
+2) INSTALEAZA PE TELEFON (la fel pe telefonul lui Ayan)
+   - Deschide adresa in Chrome sau Samsung Internet.
+   - Meniu (trei puncte) > "Instaleaza aplicatia" sau "Adauga pagina la" > "Ecran de pornire".
+   - Prima deschidere trebuie facuta cu internet; dupa aceea merge si fara.
+   - "Fa poza" deschide camera, "Galerie" alege poze deja facute.
+
+3) COPIE DE SIGURANTA (important)
+   Seriile sunt salvate doar in telefon. Daca stergi datele browserului sau dezinstalezi
+   aplicatia, dispar. In tab-ul Istoric:
+   - "Salveaza copie de siguranta" creeaza un fisier .json in Descarcari.
+   - "Importa copie" il citeste inapoi (pe acelasi telefon sau pe altul).
+   Fa o copie din cand in cand, de exemplu la sfarsit de luna.
+
+4) ACTUALIZARE
+   Inlocuiesti fisierele pe server si schimbi VERSION in sw.js (de ex. scor-tinte-v2).
+   La urmatoarea deschidere cu internet, aplicatia se actualizeaza singura.
+
+Detalii tehnice: tinta ISSF 10 m aer comprimat (inel 10 = 11,5 mm, pas 16 mm), calibru 4,5 mm,
+linia atinsa se puncteaza la inelul mai mare. Fara dependente externe: fonturile sunt incluse.

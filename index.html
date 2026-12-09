@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14392f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Scor Ținte</title>
+<style>
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Plan: instrument de teren, un singur ecran pe telefon; cifre mari în Barlow Condensed, verde de poligon ca accent, roșu doar pentru lovituri. */
+:root{--bg:#f2f4f1;--surface:#ffffff;--ink:#16201b;--muted:#5d6b63;--line:#d6ddd7;--accent:#1c6b55;--accent-ink:#ffffff;--shot:#e5322d;--warn:#b86e00;
+--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101512;--surface:#18201c;--ink:#e6ece8;--muted:#93a39a;--line:#2a3730;--accent:#4cc3a0;--accent-ink:#06231a;--shot:#ff6a63;--warn:#f0b43a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101512;--surface:#18201c;--ink:#e6ece8;--muted:#93a39a;--line:#2a3730;--accent:#4cc3a0;--accent-ink:#06231a;--shot:#ff6a63;--warn:#f0b43a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:640px;margin:0 auto;padding:14px 16px 64px;display:flex;flex-direction:column;gap:14px}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 34px/1 var(--display);letter-spacing:.01em;margin:0;text-transform:uppercase}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{font:600 15px var(--body);border:0;background:none;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0}
+.field label{font-size:13px;color:var(--muted);font-weight:500}
+.field input{font:500 16px var(--body);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.btn{font:600 15px var(--body);min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.danger{color:var(--shot);border-color:var(--shot)}
+.hide{display:none!important}
+</style>
+<div class="wrap">
+<header>
+  <div><h1>Scor ținte</h1><div class="sub">Pistol aer comprimat · 10 m · calibru 4,5 mm</div></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tab-new" aria-selected="true">Serie nouă</button><button role="tab" id="tab-hist" aria-selected="false">Istoric</button></div>
+</header>
+
+<main id="v-new" class="wrap" style="padding:0;gap:14px">
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tchip{font:600 15px var(--body);min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.tchip b{font:700 22px/1 var(--display)}
+.tchip[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.stage{padding:0;overflow:hidden}
+.cvwrap{position:relative;background:#0c0f0d;aspect-ratio:1/1.04;width:100%}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.72);color:#fff;font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
+.stat{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 14px 4px}
+.stat .big{font:700 52px/1 var(--display);font-variant-numeric:tabular-nums}
+.stat .big small{font-size:20px;color:var(--muted);font-weight:600;margin-left:4px}
+.stat .meta{color:var(--muted);font-size:14px;text-align:right}
+.meta .warn{color:var(--warn);font-weight:600}
+.vals{display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px 14px}
+.vals button{font:700 20px/1 var(--display);min-width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.vals button.edge{border-color:var(--warn);color:var(--warn)}
+.vals button[aria-current="true"]{background:var(--shot);border-color:var(--shot);color:#fff}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.sticky{position:sticky;bottom:8px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
+.sticky .tot{font:700 40px/1 var(--display);font-variant-numeric:tabular-nums;min-width:62px}
+.sticky .tot small{display:block;font:500 12px var(--body);color:var(--muted)}
+.sticky .sp{flex:1}
+.wrap>*,main>*{min-width:0}
+main{min-width:0;max-width:100%}
+.next{width:100%;margin:0 14px 14px;width:calc(100% - 28px)}
+.empty{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding:22px 16px}
+.empty h2{font:700 26px/1.1 var(--display);margin:0;text-transform:uppercase}
+.empty ol{text-align:left;margin:0;padding-left:20px;color:var(--muted);font-size:15px;max-width:420px}
+.sumtable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sumtable td,.sumtable th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:500}
+.sumtable td:last-child,.sumtable th:last-child{text-align:right}
+.sumtable .tot td{border-bottom:0;font:700 30px/1.1 var(--display);padding-top:12px}
+</style>
+
+<section class="card empty" id="empty">
+  <h2>Fă poza, primești scorul</h2>
+  <ol><li>Pune ținta pe o foaie albă, cu lumină cât mai egală.</li><li>Fotografiază ținta de sus, drept pe ea („Fă poză”), sau alege toate pozele odată din „Galerie”.</li><li>Găurile apar singure; atingi ecranul ca să adaugi, muți sau ștergi una.</li></ol>
+  <div class="row" style="justify-content:center"><button class="btn primary" id="cam0">Fă poză</button><button class="btn" id="pick0">Galerie</button></div>
+</section>
+
+<section class="card hide" id="serie">
+  <div class="row">
+    <div class="field"><label for="shooter">Trăgător</label><input id="shooter" list="shooters" autocomplete="off" placeholder="ex. Ayan"><datalist id="shooters"></datalist></div>
+    <div class="field"><label for="sdate">Data</label><input id="sdate" type="date"></div>
+  </div>
+</section>
+
+<section class="hide" id="tbar"><div class="chips"><div class="chips" id="tchips"></div><button class="btn sm" id="cam1">+ Fă poză</button><button class="btn sm" id="pick1">+ Galerie</button></div></section>
+
+<section class="card stage hide" id="stage">
+  <div class="cvwrap" id="cvwrap"><canvas id="cv" aria-label="Poza țintei cu găurile marcate"></canvas><div class="busy hide" id="busy">Analizez poza…</div></div>
+  <div class="tools">
+    <button class="btn sm" id="zin" aria-label="Mărește">+</button>
+    <button class="btn sm" id="zout" aria-label="Micșorează">−</button>
+    <button class="btn sm" id="zfit">Tot discul</button>
+    <button class="btn sm" id="adj" aria-pressed="false">Mută inelele</button>
+    <button class="btn sm" id="scm" aria-label="Inele mai mici">Inele −</button>
+    <button class="btn sm" id="scp" aria-label="Inele mai mari">Inele +</button>
+    <button class="btn sm danger" id="del" disabled>Șterge gaura</button>
+    <button class="btn sm" id="redo">Detectează din nou</button>
+    <button class="btn sm danger" id="rm">Scoate ținta</button>
+  </div>
+  <div class="stat"><div class="big" id="tscore">0<small>pct</small></div><div class="meta" id="tmeta"></div></div>
+  <div class="vals" id="vals"></div>
+  <button class="btn primary next hide" id="nextT">Următoarea țintă ›</button>
+</section>
+<p class="hint hide" id="canhint">Atinge o zonă goală ca să adaugi o gaură, atinge o gaură ca s-o selectezi, trage-o ca s-o muți. Două degete: mărești și muți poza. Dacă inelele nu se potrivesc cu poza, folosește „Mută inelele”.</p>
+
+<section class="card hide" id="summary">
+  <table class="sumtable" id="sumtable"></table>
+  <div class="row" style="margin-top:12px"><button class="btn" id="reset">Serie nouă</button></div><p class="hint" id="savemsg" style="margin-top:10px" role="status"></p>
+</section>
+<div class="sticky hide" id="sticky"><div class="tot"><span id="stot">0</span><small id="sshots"></small></div><div class="sp"></div>
+  <button class="btn sm" id="edgeBtn" style="color:var(--warn);border-color:var(--warn)">La limită ›</button>
+  <button class="btn primary" id="save">Salvează</button></div>
+<input type="file" id="file" accept="image/*" multiple class="hide"><input type="file" id="cam" accept="image/*;capture=camera" capture="environment" class="hide">
+</main>
+
+<main id="v-hist" class="wrap hide" style="padding:0;gap:14px">
+<style>
+.hsel{display:flex;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.kpi{background:var(--bg);border-radius:9px;padding:10px 12px}
+.kpi b{display:block;font:700 30px/1.05 var(--display);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.charts figure{margin:0}
+.charts figcaption{font-size:13px;color:var(--muted);margin-bottom:4px}
+.charts svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:9px}
+.sess{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sess:last-child{border-bottom:0}
+.sess .tt{font:700 28px/1 var(--display);font-variant-numeric:tabular-nums;grid-row:span 2}
+.sess .d{font-weight:600}
+.sess .m{color:var(--muted);font-size:14px}
+.sess .x{grid-column:1/-1;margin-top:6px}
+</style>
+<section class="card" id="hhead"><div class="hsel" id="hshoot"></div><p class="hint" id="hstore" style="margin-top:10px"></p>
+  <div class="row" style="margin-top:10px"><button class="btn sm" id="bkExp">Salvează copie de siguranță</button><button class="btn sm" id="bkImp">Importă copie</button></div>
+  <p class="hint" id="bkmsg" style="margin-top:8px" role="status"></p><input type="file" id="bkfile" accept="application/json,.json" class="hide"></section>
+<section class="card hide" id="hstats"></section>
+<section class="card hide" id="hlist"></section>
+<section class="card" id="hempty"><p class="hint">Nicio serie salvată încă. Salvează prima serie din „Serie nouă” și apare aici.</p></section>
+</main>
+</div>
+
+<script>
+/* detectTarget(rgba, w, h) -> {ok, cx, cy, s, holes:[{x,y}], info}
+   Țintă pistol aer comprimat 10 m: inel 10 = 11,5 mm diametru, pas 16 mm, negru până la inelul 7 (59,5 mm). */
+function detectTarget(rgba, w, h) {
+  function components(mask, mw, mh, minArea, keep) {
+    var seen = new Uint8Array(mw * mh), stack = new Int32Array(mw * mh), out = [];
+    for (var s0 = 0; s0 < mw * mh; s0++) {
+      if (!mask[s0] || seen[s0]) continue;
+      var sp = 0; stack[sp++] = s0; seen[s0] = 1;
+      var area = 0, x0 = mw, x1 = 0, y0 = mh, y1 = 0, sx = 0, sy = 0, xs = keep ? [] : null, ys = keep ? [] : null;
+      while (sp) {
+        var q = stack[--sp], x = q % mw, y = (q / mw) | 0;
+        area++; sx += x; sy += y;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (keep) { xs.push(x); ys.push(y); }
+        if (x > 0 && mask[q - 1] && !seen[q - 1]) { seen[q - 1] = 1; stack[sp++] = q - 1; }
+        if (x < mw - 1 && mask[q + 1] && !seen[q + 1]) { seen[q + 1] = 1; stack[sp++] = q + 1; }
+        if (y > 0 && mask[q - mw] && !seen[q - mw]) { seen[q - mw] = 1; stack[sp++] = q - mw; }
+        if (y < mh - 1 && mask[q + mw] && !seen[q + mw]) { seen[q + mw] = 1; stack[sp++] = q + mw; }
+      }
+      if (area >= minArea) out.push({ area: area, x0: x0, x1: x1, y0: y0, y1: y1, mx: sx / area, my: sy / area, xs: xs, ys: ys });
+    }
+    return out;
+  }
+  // 1. discul negru, pe imagine la jumătate de rezoluție
+  var w2 = w >> 1, h2 = h >> 1, g2 = new Uint8Array(w2 * h2);
+  for (var yy0 = 0; yy0 < h2; yy0++) for (var xx0 = 0; xx0 < w2; xx0++) {
+    var pp = ((yy0 * 2) * w + xx0 * 2) * 4;
+    g2[yy0 * w2 + xx0] = (rgba[pp] * 77 + rgba[pp + 1] * 150 + rgba[pp + 2] * 29) >> 8;
+  }
+  var disc = null, Ts = [75, 95, 120];
+  for (var ti = 0; ti < Ts.length && !disc; ti++) {
+    var dm = new Uint8Array(w2 * h2);
+    for (var k = 0; k < dm.length; k++) dm[k] = g2[k] < Ts[ti] ? 1 : 0;
+    var comps = components(dm, w2, h2, w2 * h2 * 0.01, false);
+    comps.sort(function (a, b) { return b.area - a.area; });
+    var c = comps[0];
+    if (c) {
+      var bw = c.x1 - c.x0, bh = c.y1 - c.y0;
+      if (bw > 0.2 * w2 && bw / bh > 0.85 && bw / bh < 1.18) disc = c;
+    }
+  }
+  if (!disc) return { ok: false, cx: w / 2, cy: h / 2, s: (0.3 * w) / 29.75, holes: [] };
+  var cx = disc.x0 + disc.x1 + 1, cy = disc.y0 + disc.y1 + 1;
+  var R = ((disc.x1 - disc.x0) + (disc.y1 - disc.y0)) / 2 + 1, s = R / 29.75;
+
+  // fereastra de lucru la rezoluție completă
+  var W0 = Math.max(0, Math.floor(cx - 1.7 * R)), W1 = Math.min(w, Math.ceil(cx + 1.7 * R));
+  var H0 = Math.max(0, Math.floor(cy - 1.7 * R)), H1 = Math.min(h, Math.ceil(cy + 1.7 * R));
+  var ww = W1 - W0, wh = H1 - H0, WN = ww * wh;
+  var wg = new Uint8Array(WN), wmn = new Uint8Array(WN), wch = new Uint8Array(WN);
+  for (var y = 0; y < wh; y++) {
+    var pi = ((y + H0) * w + W0) * 4, o = y * ww;
+    for (var x = 0; x < ww; x++, pi += 4, o++) {
+      var r = rgba[pi], g = rgba[pi + 1], b = rgba[pi + 2];
+      var mx = r > g ? (r > b ? r : b) : (g > b ? g : b), m = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      wg[o] = (r * 77 + g * 150 + b * 29) >> 8; wmn[o] = m; wch[o] = mx - m;
+    }
+  }
+  var lcx = cx - W0, lcy = cy - H0;
+
+  // 2. găuri: alb pe negru, sau alb-albăstrui pe hârtia bej
+  var mns = [], chs = [];
+  for (var y1 = 0; y1 < wh; y1 += 3) for (var x1 = 0; x1 < ww; x1 += 3) {
+    var d = Math.hypot(x1 - lcx, y1 - lcy);
+    if (d > 1.2 * R && d < 1.55 * R) { chs.push(wch[y1 * ww + x1]); mns.push(wmn[y1 * ww + x1]); }
+  }
+  chs.sort(function (a, b) { return a - b; }); mns.sort(function (a, b) { return a - b; });
+  var Cp = chs.length ? chs[Math.floor(chs.length * 0.75)] : 40;
+  var Mp = mns.length ? mns[Math.floor(mns.length * 0.8)] : 150;
+  var thrCh = Math.max(16, 0.45 * Cp), thrMn = Math.min(215, Mp + 18);
+  var hm = new Uint8Array(WN), R97 = 0.97 * R, R16 = 1.6 * R;
+  for (var y2 = 0; y2 < wh; y2++) for (var x2 = 0; x2 < ww; x2++) {
+    var dd = Math.hypot(x2 - lcx, y2 - lcy);
+    if (dd > R16) continue;
+    var gi = y2 * ww + x2;
+    if (dd < R97 ? wg[gi] > 150 : (wch[gi] < thrCh && wmn[gi] > thrMn)) hm[gi] = 1;
+  }
+  function morph(src, mw, mh, erode) {
+    var tmp = new Uint8Array(mw * mh), out = new Uint8Array(mw * mh);
+    for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) {
+      var i = y * mw + x, a = src[i], l = x > 0 ? src[i - 1] : (erode ? 0 : a), rr = x < mw - 1 ? src[i + 1] : (erode ? 0 : a);
+      tmp[i] = erode ? (a & l & rr) : (a | l | rr);
+    }
+    for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) {
+      var i = y * mw + x, a = tmp[i], u = y > 0 ? tmp[i - mw] : (erode ? 0 : a), dn = y < mh - 1 ? tmp[i + mw] : (erode ? 0 : a);
+      out[i] = erode ? (a & u & dn) : (a | u | dn);
+    }
+    return out;
+  }
+  var op = hm; op = morph(op, ww, wh, true); op = morph(op, ww, wh, true); op = morph(op, ww, wh, false); op = morph(op, ww, wh, false);
+  var expArea = Math.PI * Math.pow(2.25 * s, 2);
+  var hc = components(op, ww, wh, expArea * 0.2, true);
+  var med = 0;
+  if (hc.length) { var ar = hc.map(function (q) { return q.area; }).sort(function (a, b) { return a - b; }); med = ar[ar.length >> 1]; }
+  var holes = [];
+  hc.forEach(function (q) {
+    var n = med ? Math.max(1, Math.min(3, Math.round(q.area / (1.15 * med)))) : 1;
+    if (q.area < 1.5 * med) n = 1;
+    if (n === 1) { holes.push({ x: q.mx + W0, y: q.my + H0 }); return; }
+    var cs = [];
+    for (var kk = 0; kk < n; kk++) {
+      var bi = 0, bd = -1;
+      for (var j = 0; j < q.xs.length; j += 3) {
+        var dm2 = 1e18;
+        if (kk === 0) dm2 = Math.pow(q.xs[j] - q.mx, 2) + Math.pow(q.ys[j] - q.my, 2);
+        else cs.forEach(function (cc) { var dx = q.xs[j] - cc.x, dy = q.ys[j] - cc.y; dm2 = Math.min(dm2, dx * dx + dy * dy); });
+        if (dm2 > bd) { bd = dm2; bi = j; }
+      }
+      cs.push({ x: q.xs[bi], y: q.ys[bi] });
+    }
+    for (var it = 0; it < 12; it++) {
+      var sums = cs.map(function () { return [0, 0, 0]; });
+      for (var j2 = 0; j2 < q.xs.length; j2++) {
+        var best = 0, bdist = 1e18;
+        for (var ci2 = 0; ci2 < cs.length; ci2++) { var ddx = q.xs[j2] - cs[ci2].x, ddy = q.ys[j2] - cs[ci2].y, dq = ddx * ddx + ddy * ddy; if (dq < bdist) { bdist = dq; best = ci2; } }
+        sums[best][0] += q.xs[j2]; sums[best][1] += q.ys[j2]; sums[best][2]++;
+      }
+      cs = cs.map(function (cc, ci3) { return sums[ci3][2] ? { x: sums[ci3][0] / sums[ci3][2], y: sums[ci3][1] / sums[ci3][2] } : cc; });
+    }
+    cs.forEach(function (cc) { holes.push({ x: cc.x + W0, y: cc.y + H0 }); });
+  });
+
+  // 3. rafinare centru/scară din liniile inelelor (grosier, apoi fin)
+  try {
+    var sat = new Float64Array((ww + 1) * (wh + 1)), satB = new Int32Array((ww + 1) * (wh + 1));
+    for (var y3 = 0; y3 < wh; y3++) {
+      var rs = 0, rb = 0;
+      for (var x3 = 0; x3 < ww; x3++) {
+        var g0 = wg[y3 * ww + x3]; rs += g0; rb += g0 > 200 ? 1 : 0;
+        sat[(y3 + 1) * (ww + 1) + x3 + 1] = sat[y3 * (ww + 1) + x3 + 1] + rs;
+        satB[(y3 + 1) * (ww + 1) + x3 + 1] = satB[y3 * (ww + 1) + x3 + 1] + rb;
+      }
+    }
+    function box(A, x, y, rad) {
+      var xa = Math.max(0, x - rad), xb = Math.min(ww, x + rad + 1), ya = Math.max(0, y - rad), yb = Math.min(wh, y + rad + 1);
+      return { v: A[yb * (ww + 1) + xb] - A[ya * (ww + 1) + xb] - A[yb * (ww + 1) + xa] + A[ya * (ww + 1) + xa], n: (xb - xa) * (yb - ya) };
+    }
+    var px = [], py = [], R78 = 0.78 * R, R01 = 0.1 * R;
+    for (var y4 = 0; y4 < wh; y4++) for (var x4 = 0; x4 < ww; x4++) {
+      var dd4 = Math.hypot(x4 - lcx, y4 - lcy);
+      if (dd4 > R78 || dd4 < R01) continue;
+      var gv = wg[y4 * ww + x4];
+      if (gv >= 200) continue;
+      var bl = box(sat, x4, y4, 12);
+      if (gv - bl.v / bl.n > 12 && box(satB, x4, y4, 8).v === 0) { px.push(x4); py.push(y4); }
+    }
+    if (px.length > 400) {
+      var RR = [5.75 * s, 13.75 * s, 21.75 * s];
+      var NP = px.length, stp = NP > 9000 ? Math.ceil(NP / 9000) : 1;
+      var pxf = [], pyf = [];
+      for (var q2 = 0; q2 < NP; q2 += stp) { pxf.push(px[q2]); pyf.push(py[q2]); }
+      var scoreAt = function (ccx, ccy, f) {
+        var sc = 0, t0 = RR[0] * f, t1 = RR[1] * f, t2 = RR[2] * f;
+        for (var n2 = 0; n2 < pxf.length; n2++) {
+          var dx = pxf[n2] - ccx, dy = pyf[n2] - ccy, dq = Math.sqrt(dx * dx + dy * dy);
+          if (Math.abs(dq - t0) < 1.8 || Math.abs(dq - t1) < 1.8 || Math.abs(dq - t2) < 1.8) sc++;
+        }
+        return sc;
+      };
+      var base = scoreAt(lcx, lcy, 1), bs = base, bcx = lcx, bcy = lcy, bf = 1;
+      [0.97, 1, 1.03].forEach(function (f) { for (var ox = -12; ox <= 12; ox += 4) for (var oy = -12; oy <= 12; oy += 4) { var sc = scoreAt(lcx + ox, lcy + oy, f); if (sc > bs) { bs = sc; bcx = lcx + ox; bcy = lcy + oy; bf = f; } } });
+      var c0x = bcx, c0y = bcy, f0 = bf;
+      [-0.01, 0, 0.01].forEach(function (df) { for (var ox = -3; ox <= 3; ox++) for (var oy = -3; oy <= 3; oy++) { var sc = scoreAt(c0x + ox, c0y + oy, f0 + df); if (sc > bs) { bs = sc; bcx = c0x + ox; bcy = c0y + oy; bf = f0 + df; } } });
+      if (bs > base * 1.02) { lcx = bcx; lcy = bcy; s = s * bf; }
+    }
+  } catch (e) { }
+  return { ok: true, cx: lcx + W0, cy: lcy + H0, s: s, holes: holes, info: { R: R, Cp: Cp, Mp: Mp, med: med } };
+}
+
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var PEL=2.25, STORE_KEY='scor-tinte-v1', LAST_KEY='scor-tinte-last', EDGE=0.35;
+function fmt(n,d){return Number(n).toLocaleString('ro-RO',{minimumFractionDigits:d||0,maximumFractionDigits:d===undefined?1:d})}
+function scoreOf(dmm){var e=dmm-PEL;if(e<=5.75)return 10;return Math.max(0,10-Math.ceil((e-5.75)/8))}
+function edgeGap(dmm){var e=dmm-PEL,b=99;for(var k=0;k<10;k++){b=Math.min(b,Math.abs(e-(5.75+8*k)))}return b}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function todayStr(){var d=new Date(),z=function(n){return(n<10?'0':'')+n};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+
+/* ---------- stare ---------- */
+var T=[],cur=-1,adjust=false,saved=false,uid=0,edgePos=-1,loupe=null;
+var cv=$('#cv'),ctx=cv.getContext('2d'),cssW=300,cssH=300,dpr=1,raf=0;
+
+function holeInfo(t,h){var d=Math.hypot(h.x-t.cx,h.y-t.cy)/t.s;return{d:d,v:scoreOf(d),gap:edgeGap(d)}}
+function tScore(t){var s=0;t.holes.forEach(function(h){s+=holeInfo(t,h).v});return s}
+
+/* ---------- detecție în fundal (Web Worker), cu rezervă pe firul principal ---------- */
+var workers=[],jobs={},jid=0,wq=[],wfree=[];
+function initWorkers(){
+  try{
+    var src='var detectTarget='+detectTarget.toString()+';onmessage=function(e){var d=e.data;var r=detectTarget(new Uint8ClampedArray(d.buf),d.w,d.h);postMessage({id:d.id,r:r})}';
+    var url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    var n=Math.min(2,Math.max(1,(navigator.hardwareConcurrency||4)-1));
+    for(var i=0;i<n;i++){
+      var w=new Worker(url);
+      w.onmessage=function(ev){var j=jobs[ev.data.id];delete jobs[ev.data.id];wfree.push(this);if(j)j(ev.data.r);pump()};
+      w.onerror=function(){workers=[];wfree=[];wq.splice(0).forEach(function(q){fallback(q)})};
+      workers.push(w);wfree.push(w);
+    }
+  }catch(e){workers=[];wfree=[]}
+}
+function fallback(q){setTimeout(function(){var r=detectTarget(new Uint8ClampedArray(q.buf),q.w,q.h);var j=jobs[q.id];delete jobs[q.id];if(j)j(r)},0)}
+function pump(){while(wq.length&&wfree.length){var w=wfree.shift(),q=wq.shift();w.postMessage(q,[q.buf])}}
+function detectAsync(data,w,h){
+  return new Promise(function(res){
+    var id=++jid,buf=data.buffer;jobs[id]=res;var q={id:id,buf:buf,w:w,h:h};
+    if(workers.length){wq.push(q);pump()}else fallback(q);
+  });
+}
+
+/* ---------- încărcare poze ---------- */
+function pickFiles(){$('#file').click()}
+function takePhoto(){$('#cam').click()}
+$('#pick0').onclick=pickFiles;$('#pick1').onclick=pickFiles;$('#cam0').onclick=takePhoto;$('#cam1').onclick=takePhoto;
+$('#file').onchange=function(e){var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value='';fs.forEach(addFile)};
+$('#cam').onchange=function(e){var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value='';fs.forEach(addFile)};
+function addFile(file){
+  var t={id:++uid,label:'Ținta '+(T.length+1),w:0,h:0,src:null,cx:0,cy:0,s:1,holes:[],sel:-1,view:{z:1,ox:0,oy:0},busy:true,ok:true};
+  T.push(t);setCur(T.length-1);saved=false;refresh();
+  var p;
+  if(window.createImageBitmap){p=createImageBitmap(file,{imageOrientation:'from-image',resizeWidth:1100,resizeQuality:'medium'}).catch(function(){return createImageBitmap(file)})}
+  else{p=new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+  p.then(function(bmp){
+    var bw=bmp.width,bh=bmp.height,sc=Math.min(1,1100/bw);
+    t.w=Math.round(bw*sc);t.h=Math.round(bh*sc);
+    var c=document.createElement('canvas');c.width=t.w;c.height=t.h;
+    var c2=c.getContext('2d',{willReadFrequently:true});c2.drawImage(bmp,0,0,t.w,t.h);
+    if(bmp.close)try{bmp.close()}catch(_){ }
+    t.src=c;
+    var id=c2.getImageData(0,0,t.w,t.h);
+    refresh();
+    return detectAsync(id.data,t.w,t.h);
+  }).then(function(r){applyDetect(t,r);refresh()}).catch(function(){t.busy=false;t.ok=false;t.w=t.w||800;t.h=t.h||800;refresh()});
+}
+function applyDetect(t,r){
+  t.cx=r.cx;t.cy=r.cy;t.s=r.s;t.ok=r.ok;t.holes=r.holes.map(function(h){return{x:h.x,y:h.y}});t.sel=-1;t.busy=false;t.view.fitted=false;
+  if(!r.ok&&t===T[cur])adjust=true;
+}
+function fitView(t){var R=29.75*t.s;t.view.z=cssW/(2*1.62*R);t.view.ox=cssW/2-t.cx*t.view.z;t.view.oy=cssH/2-t.cy*t.view.z;t.view.fitted=true}
+function zoomTo(t,x,y,span){var z=cssW/(span*t.s);t.view.z=z;t.view.ox=cssW/2-x*z;t.view.oy=cssH/2-y*z;t.view.fitted=true}
+
+/* ---------- desen ---------- */
+var lastW=0,lastH=0;
+function sizeCanvas(){var r=cv.getBoundingClientRect();if(!r.width)return false;dpr=Math.min(3,window.devicePixelRatio||1);var ch=r.width!==lastW||r.height!==lastH;lastW=r.width;lastH=r.height;cssW=r.width;cssH=r.height;if(ch||cv.width!==Math.round(cssW*dpr)){cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr)}return ch}
+function requestDraw(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;draw()})}
+function scene(c,t,v,pxscale){
+  c.save();c.translate(v.ox,v.oy);c.scale(v.z,v.z);c.drawImage(t.src,0,0);c.restore();
+  function X(x){return x*v.z+v.ox}function Y(y){return y*v.z+v.oy}
+  var cxs=X(t.cx),cys=Y(t.cy),sz=t.s*v.z;
+  c.lineWidth=1.2;c.strokeStyle=adjust?'rgba(255,214,10,.95)':'rgba(40,220,150,.75)';
+  [2.5,5.75,13.75,21.75,29.75,37.75,45.75].forEach(function(r){c.beginPath();c.arc(cxs,cys,r*sz,0,6.2832);c.stroke()});
+  c.beginPath();c.moveTo(cxs-8,cys);c.lineTo(cxs+8,cys);c.moveTo(cxs,cys-8);c.lineTo(cxs,cys+8);c.stroke();
+  var pr=Math.max(PEL*sz,5);
+  t.holes.forEach(function(h,i){
+    var inf=holeInfo(t,h),hx=X(h.x),hy=Y(h.y),edge=inf.gap<EDGE;
+    if(hx<-40||hy<-40||hx>cssW+40||hy>cssH+40)return;
+    c.lineWidth=i===t.sel?3:2;c.strokeStyle=edge?'#ffb020':'#ff4b44';c.fillStyle='rgba(255,75,68,.22)';
+    c.beginPath();c.arc(hx,hy,pr,0,6.2832);c.fill();c.stroke();
+    if(i===t.sel){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(hx,hy,pr+4,0,6.2832);c.stroke()}
+    c.font='700 15px Barlow Condensed,Arial Narrow,sans-serif';c.textAlign='center';c.textBaseline='bottom';
+    var lab=String(inf.v),ty=hy-pr-3;c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.75)';c.strokeText(lab,hx,ty);c.fillStyle=edge?'#ffcf5a':'#fff';c.fillText(lab,hx,ty);
+  });
+}
+function draw(){
+  var t=T[cur];ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0c0f0d';ctx.fillRect(0,0,cssW,cssH);
+  if(!t||!t.src)return;
+  scene(ctx,t,t.view);
+  if(loupe&&t.holes[loupe.i]){ // lupă deasupra degetului
+    var h=t.holes[loupe.i],r=58,lx=loupe.fx<cssW/2?cssW-r-10:r+10,ly=r+10,z2=40/(PEL*t.s);if(z2<t.view.z*1.3)z2=0;if(z2){
+    ctx.save();ctx.beginPath();ctx.arc(lx,ly,r,0,6.2832);ctx.clip();ctx.fillStyle='#0c0f0d';ctx.fillRect(lx-r,ly-r,2*r,2*r);
+    ctx.save();ctx.translate(lx-r,ly-r);ctx.beginPath();ctx.rect(0,0,2*r,2*r);ctx.clip();
+    var v3={z:z2,ox:r-h.x*z2,oy:r-h.y*z2};scene(ctx,t,v3);ctx.restore();ctx.restore();
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(lx,ly,r,0,6.2832);ctx.stroke();}
+  }
+}
+
+/* ---------- gesturi ---------- */
+var ptrs=new Map(),g=null;
+function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function toW(t,p){return{x:(p.x-t.view.ox)/t.view.z,y:(p.y-t.view.oy)/t.view.z}}
+function hit(t,p){var best=-1,bd=1e9,pr=Math.max(PEL*t.s*t.view.z,5)+14;t.holes.forEach(function(h,i){var d=Math.hypot(h.x*t.view.z+t.view.ox-p.x,h.y*t.view.z+t.view.oy-p.y);if(d<pr&&d<bd){bd=d;best=i}});return best}
+cv.addEventListener('pointerdown',function(e){
+  var t=T[cur];if(!t||!t.src||t.busy)return;try{cv.setPointerCapture(e.pointerId)}catch(_){ }
+  var p=pos(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size===1){var h=adjust?-1:hit(t,p);if(h>=0){t.sel=h;renderVals();requestDraw()}g={k:'one',start:p,last:p,moved:false,hit:h}}
+  else if(ptrs.size===2){loupe=null;var a=Array.from(ptrs.values());g={k:'pinch',d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,z0:t.view.z,m0:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},o0:{x:t.view.ox,y:t.view.oy}}}
+});
+cv.addEventListener('pointermove',function(e){
+  var t=T[cur];if(!t||!ptrs.has(e.pointerId))return;var p=pos(e);ptrs.set(e.pointerId,p);if(!g)return;
+  if(g.k==='pinch'&&ptrs.size>=2){
+    var a=Array.from(ptrs.values()),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),m={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+    var nz=Math.max(0.2,Math.min(14,g.z0*d/g.d0)),wx=(g.m0.x-g.o0.x)/g.z0,wy=(g.m0.y-g.o0.y)/g.z0;
+    t.view.z=nz;t.view.ox=m.x-wx*nz;t.view.oy=m.y-wy*nz;requestDraw();return}
+  if(g.k==='one'){
+    var dx=p.x-g.last.x,dy=p.y-g.last.y;
+    if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)>6){g.moved=true}
+    if(g.moved){
+      if(g.hit>=0){t.holes[g.hit].x+=dx/t.view.z;t.holes[g.hit].y+=dy/t.view.z;loupe={i:g.hit,fx:p.x};requestDraw()}
+      else if(adjust){t.cx+=dx/t.view.z;t.cy+=dy/t.view.z;requestDraw()}
+      else{t.view.ox+=dx;t.view.oy+=dy;requestDraw()}
+    }
+    g.last=p;
+  }
+});
+function endPtr(e){
+  var t=T[cur];if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(g&&g.k==='one'&&t){
+    if(!g.moved&&g.hit<0&&!adjust&&e.type==='pointerup'){var w=toW(t,g.start);t.holes.push({x:w.x,y:w.y});t.sel=t.holes.length-1;saved=false}
+    if(g.moved&&g.hit>=0)saved=false;
+    g=null;loupe=null;refresh();return}
+  if(ptrs.size<2&&g&&g.k==='pinch')g=null;
+}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',function(e){var t=T[cur];if(!t)return;e.preventDefault();var p=pos(e),f=e.deltaY<0?1.15:1/1.15,nz=Math.max(0.2,Math.min(14,t.view.z*f)),w=toW(t,p);t.view.z=nz;t.view.ox=p.x-w.x*nz;t.view.oy=p.y-w.y*nz;requestDraw()},{passive:false});
+function zoomBy(f){var t=T[cur];if(!t)return;var p={x:cssW/2,y:cssH/2},w=toW(t,p),nz=Math.max(0.2,Math.min(14,t.view.z*f));t.view.z=nz;t.view.ox=p.x-w.x*nz;t.view.oy=p.y-w.y*nz;requestDraw()}
+$('#zin').onclick=function(){zoomBy(1.4)};$('#zout').onclick=function(){zoomBy(1/1.4)};
+$('#zfit').onclick=function(){var t=T[cur];if(t){fitView(t);requestDraw()}};
+$('#adj').onclick=function(){adjust=!adjust;refresh()};
+$('#scm').onclick=function(){var t=T[cur];if(t){t.s*=0.995;saved=false;refresh()}};
+$('#scp').onclick=function(){var t=T[cur];if(t){t.s*=1.005;saved=false;refresh()}};
+$('#del').onclick=function(){var t=T[cur];if(t&&t.sel>=0){t.holes.splice(t.sel,1);t.sel=-1;saved=false;refresh()}};
+$('#redo').onclick=function(){var t=T[cur];if(t&&t.src){t.busy=true;refresh();var id=t.src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,t.w,t.h);detectAsync(id.data,t.w,t.h).then(function(r){applyDetect(t,r);saved=false;refresh()})}};
+$('#rm').onclick=function(){if(cur<0)return;T.splice(cur,1);T.forEach(function(t,i){t.label='Ținta '+(i+1)});setCur(Math.min(cur,T.length-1));saved=false;refresh()};
+$('#nextT').onclick=function(){if(cur<T.length-1){setCur(cur+1);refresh();window.scrollTo({top:$('#tbar').getBoundingClientRect().top+window.scrollY-8})}};
+$('#edgeBtn').onclick=function(){
+  var list=[];T.forEach(function(t,ti){t.holes.forEach(function(h,hi){if(holeInfo(t,h).gap<EDGE)list.push([ti,hi])})});
+  if(!list.length)return;edgePos=(edgePos+1)%list.length;var e=list[edgePos],t=T[e[0]];
+  setCur(e[0]);t.sel=e[1];sizeCanvas();zoomTo(t,t.holes[e[1]].x,t.holes[e[1]].y,18);refresh();
+  window.scrollTo({top:$('#stage').getBoundingClientRect().top+window.scrollY-60});
+};
+document.addEventListener('keydown',function(e){if((e.key==='Delete'||e.key==='Backspace')&&document.activeElement===document.body){$('#del').click()}});
+window.addEventListener('resize',function(){var t=T[cur];sizeCanvas();if(t&&t.src)fitView(t);requestDraw()});
+
+function setCur(i){cur=i;adjust=false}
+
+/* ---------- interfață ---------- */
+function renderVals(){
+  var t=T[cur],vb=$('#vals');vb.textContent='';if(!t)return;
+  $('#del').disabled=!(t.sel>=0);
+  t.holes.map(function(h,i){var inf=holeInfo(t,h);return{i:i,v:inf.v,edge:inf.gap<EDGE}}).sort(function(a,b){return b.v-a.v}).forEach(function(o){var b=document.createElement('button');b.textContent=String(o.v);if(o.edge)b.className='edge';if(t.sel===o.i)b.setAttribute('aria-current','true');b.onclick=function(){t.sel=o.i;renderVals();requestDraw()};vb.appendChild(b)});
+}
+function refresh(){
+  var has=T.length>0,t=T[cur];
+  $('#empty').classList.toggle('hide',has);
+  ['#serie','#tbar','#stage','#summary','#canhint','#sticky'].forEach(function(s){$(s).classList.toggle('hide',!has)});
+  if(!has){return}
+  if(!$('#shooter').value&&!$('#shooter').dataset.touched){$('#shooter').value=lsGet(LAST_KEY)||''}
+  if(!$('#sdate').value)$('#sdate').value=todayStr();
+  var tc=$('#tchips');tc.textContent='';
+  T.forEach(function(x,i){var b=document.createElement('button');b.className='tchip';if(i===cur)b.setAttribute('aria-current','true');
+    var l=document.createElement('span');l.textContent=x.label;var n=document.createElement('b');n.textContent=x.busy?'…':String(tScore(x));b.appendChild(l);b.appendChild(n);b.onclick=function(){setCur(i);refresh()};tc.appendChild(b)});
+  sizeCanvas();
+  if(t&&t.src&&!t.view.fitted)fitView(t);
+  $('#busy').classList.toggle('hide',!(t&&t.busy));
+  $('#adj').setAttribute('aria-pressed',String(adjust));
+  var sc=t&&!t.busy?tScore(t):0,edges=0;
+  if(t)t.holes.forEach(function(h){if(holeInfo(t,h).gap<EDGE)edges++});
+  $('#tscore').textContent='';$('#tscore').appendChild(document.createTextNode(String(sc)));var sm=document.createElement('small');sm.textContent='pct';$('#tscore').appendChild(sm);
+  var meta=$('#tmeta');meta.textContent='';
+  if(t){var a=document.createElement('div');a.textContent=t.holes.length+(t.holes.length===1?' gaură':' găuri')+(t.holes.length&&!t.busy?' · medie '+fmt(sc/t.holes.length,1):'');meta.appendChild(a);
+    if(edges){var w=document.createElement('div');w.className='warn';w.textContent=edges+' la limită (portocaliu)';meta.appendChild(w)}
+    if(!t.ok){var w2=document.createElement('div');w2.className='warn';w2.textContent='Nu am găsit discul negru';meta.appendChild(w2)}
+    else if(t.holes.length!==10&&!t.busy){var w3=document.createElement('div');w3.textContent='Verifică: nu sunt 10 găuri';meta.appendChild(w3)}}
+  renderVals();
+  $('#nextT').classList.toggle('hide',!(cur<T.length-1));
+  var tb=$('#sumtable');tb.textContent='';var tot=0,shots=0,allEdges=0;
+  var hr=document.createElement('tr');['Țintă','Găuri','Punctaj'].forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th)});tb.appendChild(hr);
+  T.forEach(function(x){var s=tScore(x);tot+=s;shots+=x.holes.length;x.holes.forEach(function(h){if(holeInfo(x,h).gap<EDGE)allEdges++});var tr=document.createElement('tr');[x.label,String(x.holes.length),String(s)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+  var tr2=document.createElement('tr');tr2.className='tot';[['Total'],[String(shots)],[String(tot)]].forEach(function(v){var td=document.createElement('td');td.textContent=v[0];tr2.appendChild(td)});tb.appendChild(tr2);
+  $('#stot').textContent=String(tot);$('#sshots').textContent=shots+' focuri';
+  $('#edgeBtn').classList.toggle('hide',!allEdges);$('#edgeBtn').textContent=allEdges+' la limită ›';
+  $('#save').disabled=saved||shots===0;$('#save').textContent=saved?'Salvat':'Salvează';
+  if(!saved)$('#savemsg').textContent='';
+  requestDraw();
+}
+function dirty(){saved=false;$('#save').disabled=false;$('#save').textContent='Salvează'}
+$('#shooter').addEventListener('input',function(){this.dataset.touched='1';dirty()});
+$('#sdate').addEventListener('change',dirty);
+$('#reset').onclick=function(){T=[];cur=-1;saved=false;edgePos=-1;$('#savemsg').textContent='';refresh();window.scrollTo({top:0})};
+
+/* ---------- salvare ---------- */
+var store={kind:'local',items:[],coll:null,ready:false};
+function buildDoc(){
+  var name=$('#shooter').value.trim(),targets=[],tot=0,shots=0;
+  T.forEach(function(t){var s=tScore(t);tot+=s;shots+=t.holes.length;targets.push({score:s,holes:t.holes.map(function(h){var x=(h.x-t.cx)/t.s,y=(h.y-t.cy)/t.s;return[Math.round(x*100)/100,Math.round(y*100)/100,scoreOf(Math.hypot(x,y))]})})});
+  return{id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),shooter:name,date:$('#sdate').value||todayStr(),createdAt:Date.now(),total:tot,shots:shots,targets:targets,event:'Pistol aer 10 m'};
+}
+$('#save').onclick=function(){
+  var name=$('#shooter').value.trim();
+  if(!name){$('#savemsg').textContent='Scrie numele trăgătorului înainte să salvezi.';$('#shooter').focus();window.scrollTo({top:0});return}
+  var doc=buildDoc();lsSet(LAST_KEY,name);$('#save').disabled=true;$('#savemsg').textContent='Salvez…';
+  saveDoc(doc).then(function(){saved=true;$('#save').textContent='Salvat';$('#savemsg').textContent='Seria de '+doc.total+' puncte pentru '+name+' e în istoric.';renderHist()}).catch(function(){$('#save').disabled=false;$('#savemsg').textContent='Nu am putut salva. Încearcă din nou.'});
+};
+function persistLocal(){lsSet(STORE_KEY,JSON.stringify(store.items))}
+function saveDoc(doc){
+  if(store.kind==='cloud'&&store.coll){return store.coll.doc(doc.id).set(doc)}
+  store.items.unshift(doc);persistLocal();return Promise.resolve();
+}
+function deleteDoc(id){
+  if(store.kind==='cloud'&&store.coll){return store.coll.doc(id).delete()}
+  store.items=store.items.filter(function(x){return x.id!==id});persistLocal();renderHist();return Promise.resolve();
+}
+function useLocal(){
+  store.kind='local';store.coll=null;
+  try{store.items=JSON.parse(lsGet(STORE_KEY)||'[]')}catch(e){store.items=[]}
+  store.ready=true;renderHist();
+}
+function initStore(){
+  useLocal();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+}
+function bkMsg(t){$('#bkmsg').textContent=t}
+function exportBackup(){
+  var data={app:'scor-tinte',v:1,exported:new Date().toISOString(),sessions:store.items};
+  var blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='scor-tinte-copie-'+todayStr()+'.json';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);lsSet('scor-tinte-backup',todayStr());renderHist();bkMsg('Copia a fost salvată în Descărcări.');
+}
+function importBackup(file){
+  file.text().then(function(t){
+    var d=JSON.parse(t),arr=Array.isArray(d)?d:d.sessions;if(!Array.isArray(arr))throw new Error('x');
+    var have={};store.items.forEach(function(x){have[x.id]=1});var n=0;
+    arr.forEach(function(x){if(x&&typeof x.id==='string'&&typeof x.shooter==='string'&&typeof x.total==='number'&&Array.isArray(x.targets)&&!have[x.id]){store.items.push(x);have[x.id]=1;n++}});
+    persistLocal();renderHist();bkMsg(n?n+(n===1?' serie importată.':' serii importate.'):'Nu era nimic nou de importat.');
+  }).catch(function(){bkMsg('Fișierul nu e o copie validă.')});
+}
+$('#bkExp').onclick=exportBackup;$('#bkImp').onclick=function(){$('#bkfile').click()};
+$('#bkfile').onchange=function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(f)importBackup(f)};
+
+/* ---------- istoric ---------- */
+var selShooter=null,confirmDel=null;
+$('#tab-new').onclick=function(){showTab(true)};$('#tab-hist').onclick=function(){showTab(false);renderHist()};
+function showTab(n){$('#v-new').classList.toggle('hide',!n);$('#v-hist').classList.toggle('hide',n);$('#tab-new').setAttribute('aria-selected',String(n));$('#tab-hist').setAttribute('aria-selected',String(!n));if(n){lastW=0;sizeCanvas();var t=T[cur];if(t&&t.src)fitView(t);refresh()}}
+function updateShooters(){
+  var names={};store.items.forEach(function(x){if(x.shooter)names[x.shooter]=1});var dl=$('#shooters');dl.textContent='';Object.keys(names).sort().forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o)});return Object.keys(names).sort();
+}
+function renderHist(){
+  var names=updateShooters(),items=store.items.slice().sort(function(a,b){return(b.date||'').localeCompare(a.date||'')||b.createdAt-a.createdAt});
+  var lb=lsGet('scor-tinte-backup');$('#hstore').textContent='Seriile sunt salvate doar pe acest telefon. '+(lb?'Ultima copie de siguranță: '+fmtDate(lb)+'.':'Nu ai făcut încă o copie de siguranță.');
+  $('#hempty').classList.toggle('hide',items.length>0);$('#hstats').classList.toggle('hide',!items.length);$('#hlist').classList.toggle('hide',!items.length);
+  var hs=$('#hshoot');hs.textContent='';
+  if(!items.length)return;
+  if(!selShooter||names.indexOf(selShooter)<0)selShooter=items[0].shooter;
+  names.forEach(function(n){var b=document.createElement('button');b.className='btn sm';b.textContent=n;b.setAttribute('aria-pressed',String(n===selShooter));b.onclick=function(){selShooter=n;renderHist()};hs.appendChild(b)});
+  var mine=items.filter(function(x){return x.shooter===selShooter}),chron=mine.slice().reverse();
+  var shots=0,tot=0,best=0,allH=[];
+  mine.forEach(function(x){shots+=x.shots;tot+=x.total;best=Math.max(best,x.shots?x.total/x.shots:0);x.targets.forEach(function(t){t.holes.forEach(function(h){allH.push(h)})})});
+  var st=$('#hstats');st.textContent='';
+  var k=document.createElement('div');k.className='kpis';
+  function kpi(v,l){var d=document.createElement('div');d.className='kpi';var b=document.createElement('b');b.textContent=v;var s=document.createElement('span');s.textContent=l;d.appendChild(b);d.appendChild(s);k.appendChild(d)}
+  kpi(String(mine.length),mine.length===1?'serie':'serii');kpi(shots?fmt(tot/shots,2):'–','medie pe foc');kpi(fmt(best,2),'cea mai bună medie');
+  var last=mine[0];kpi(last?String(last.total):'–','ultima serie ('+(last?last.shots:0)+' focuri)');
+  st.appendChild(k);
+  var ch=document.createElement('div');ch.className='charts';ch.style.marginTop='12px';
+  ch.appendChild(trendFig(chron));ch.appendChild(groupFig(allH));st.appendChild(ch);
+  if(allH.length>=5){var mx=0,my=0;allH.forEach(function(h){mx+=h[0];my+=h[1]});mx/=allH.length;my/=allH.length;var sp=0;allH.forEach(function(h){sp+=Math.hypot(h[0]-mx,h[1]-my)});sp/=allH.length;
+    var p=document.createElement('p');p.className='hint';p.style.marginTop='10px';
+    var parts=[];if(Math.abs(mx)>=1)parts.push(fmt(Math.abs(mx),1)+' mm '+(mx>0?'la dreapta':'la stânga'));if(Math.abs(my)>=1)parts.push(fmt(Math.abs(my),1)+' mm '+(my>0?'în jos':'în sus'));
+    p.textContent='Pe '+allH.length+' găuri, centrul grupajului e '+(parts.length?'deplasat '+parts.join(' și '):'aproape de centru')+'. Împrăștierea medie în jurul grupajului: '+fmt(sp,1)+' mm.';st.appendChild(p)}
+  var hl=$('#hlist');hl.textContent='';
+  mine.forEach(function(x){
+    var r=document.createElement('div');r.className='sess';
+    var tt=document.createElement('div');tt.className='tt';tt.textContent=String(x.total);
+    var d=document.createElement('div');d.className='d';d.textContent=fmtDate(x.date);
+    var m=document.createElement('div');m.className='m';m.textContent=x.targets.map(function(t){return t.score}).join(' + ')+' · '+x.shots+' focuri · medie '+fmt(x.shots?x.total/x.shots:0,2);
+    var kdiv=document.createElement('div');kdiv.className='x';
+    var b=document.createElement('button');b.className='btn sm'+(confirmDel===x.id?' danger':'');b.textContent=confirmDel===x.id?'Sigur? Șterge definitiv':'Șterge seria';
+    b.onclick=function(){if(confirmDel===x.id){confirmDel=null;deleteDoc(x.id)}else{confirmDel=x.id;renderHist()}};
+    kdiv.appendChild(b);
+    r.appendChild(tt);r.appendChild(d);r.appendChild(m);r.appendChild(kdiv);hl.appendChild(r)});
+}
+function fmtDate(s){var p=(s||'').split('-');if(p.length!==3)return s||'';var m=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];return Number(p[2])+' '+m[Number(p[1])-1]+' '+p[0]}
+var NS='http://www.w3.org/2000/svg';
+function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e}
+function trendFig(chron){
+  var f=document.createElement('figure'),c=document.createElement('figcaption');c.textContent='Media pe foc, serie cu serie';f.appendChild(c);
+  var W=300,H=170,svg=el('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Evoluția mediei pe foc'});
+  var pts=chron.map(function(x){return x.shots?x.total/x.shots:0});
+  if(!pts.length){f.appendChild(svg);return f}
+  var lo=Math.max(0,Math.floor(Math.min.apply(null,pts)*2)/2-0.5),hi=Math.min(10,Math.ceil(Math.max.apply(null,pts)*2)/2+0.5);if(hi-lo<1.5){hi=lo+1.5}
+  var L=34,Rr=W-14,Tp=14,B=H-26;
+  function X(i){return pts.length===1?(L+Rr)/2:L+(Rr-L)*i/(pts.length-1)}function Y(v){return B-(B-Tp)*(v-lo)/(hi-lo)}
+  for(var v=Math.ceil(lo*2)/2;v<=hi;v+=0.5){svg.appendChild(el('line',{x1:L,x2:Rr,y1:Y(v),y2:Y(v),stroke:'currentColor','stroke-opacity':.15}));if(v%1===0)svg.appendChild(el('text',{x:L-6,y:Y(v)+4,'text-anchor':'end','font-size':11,fill:'currentColor','fill-opacity':.7},fmt(v,0)))}
+  var d=pts.map(function(v,i){return(i?'L':'M')+X(i)+' '+Y(v)}).join(' ');
+  svg.appendChild(el('path',{d:d,fill:'none',stroke:'var(--accent)','stroke-width':2.5,'stroke-linejoin':'round'}));
+  pts.forEach(function(v,i){svg.appendChild(el('circle',{cx:X(i),cy:Y(v),r:i===pts.length-1?5:3,fill:'var(--accent)'}))});
+  var lv=pts[pts.length-1];svg.appendChild(el('text',{x:Math.min(X(pts.length-1),Rr-4),y:Y(lv)-10,'text-anchor':'end','font-size':13,'font-weight':700,fill:'currentColor'},fmt(lv,2)));
+  if(chron.length){svg.appendChild(el('text',{x:L,y:H-8,'font-size':11,fill:'currentColor','fill-opacity':.7},fmtDate(chron[0].date)));svg.appendChild(el('text',{x:Rr,y:H-8,'text-anchor':'end','font-size':11,fill:'currentColor','fill-opacity':.7},fmtDate(chron[chron.length-1].date)))}
+  svg.style.color='var(--ink)';f.appendChild(svg);return f;
+}
+function groupFig(holes){
+  var f=document.createElement('figure'),c=document.createElement('figcaption');c.textContent='Toate găurile, față de centru (ultimele 80)';f.appendChild(c);
+  var S=300,svg=el('svg',{viewBox:'0 0 '+S+' '+S,role:'img','aria-label':'Poziția găurilor față de centrul țintei'}),m=S/2,sc=m/37;
+  [5.75,13.75,21.75,29.75].forEach(function(r){svg.appendChild(el('circle',{cx:m,cy:m,r:r*sc,fill:r>=29.75?'currentColor':'none','fill-opacity':r>=29.75?.12:0,stroke:'currentColor','stroke-opacity':.35}))});
+  svg.appendChild(el('line',{x1:m-6,x2:m+6,y1:m,y2:m,stroke:'currentColor','stroke-opacity':.5}));svg.appendChild(el('line',{x1:m,x2:m,y1:m-6,y2:m+6,stroke:'currentColor','stroke-opacity':.5}));
+  var recent=holes.slice(-80);recent.forEach(function(h){svg.appendChild(el('circle',{cx:m+h[0]*sc,cy:m+h[1]*sc,r:PEL*sc,fill:'var(--shot)','fill-opacity':.55,stroke:'var(--shot)'}))});
+  if(recent.length>=3){var mx=0,my=0;recent.forEach(function(h){mx+=h[0];my+=h[1]});mx/=recent.length;my/=recent.length;
+    svg.appendChild(el('path',{d:'M'+(m+mx*sc-7)+' '+(m+my*sc)+'h14M'+(m+mx*sc)+' '+(m+my*sc-7)+'v14',stroke:'var(--accent)','stroke-width':3}))}
+  svg.style.color='var(--ink)';f.appendChild(svg);return f;
+}
+
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+initWorkers();sizeCanvas();refresh();initStore();
+})();
+</script>
+</body>
+</html>

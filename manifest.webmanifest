@@ -1,0 +1,17 @@
+{
+  "name": "Scor Ținte",
+  "short_name": "Scor Ținte",
+  "description": "Scor automat din poză pentru ținte de pistol cu aer comprimat, 10 m",
+  "lang": "ro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14392f",
+  "theme_color": "#14392f",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
