@@ -458,7 +458,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function todayStr(){var d=new Date(),z=function(n){return(n<10?'0':'')+n};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
 
 /* ---------- stare ---------- */
-var T=[],cur=-1,adjust=false,saved=false,uid=0,edgePos=-1,loupe=null;
+var T=[],cur=-1,adjust=false,saved=false,uid=0,edgePos=-1,loupe=null,curDocId=null,curDocCreated=0,NT=4,warnedN=-1;
 var cv=$('#cv'),ctx=cv.getContext('2d'),cssW=300,cssH=300,dpr=1,raf=0;
 
 function holeInfo(t,h){var d=Math.hypot(h.x-t.cx,h.y-t.cy)/t.s;return{d:d,v:scoreOf(d),gap:edgeGap(d)}}
@@ -676,7 +676,7 @@ function refresh(){
   var hr=document.createElement('tr');['Țintă','Găuri','Punctaj'].forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th)});tb.appendChild(hr);
   T.forEach(function(x){var s=tScore(x);tot+=s;shots+=x.holes.length;x.holes.forEach(function(h){if(holeInfo(x,h).gap<EDGE)allEdges++});var tr=document.createElement('tr');[x.label,String(x.holes.length),String(s)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   var tr2=document.createElement('tr');tr2.className='tot';[['Total'],[String(shots)],[String(tot)]].forEach(function(v){var td=document.createElement('td');td.textContent=v[0];tr2.appendChild(td)});tb.appendChild(tr2);
-  $('#stot').textContent=String(tot);$('#sshots').textContent=shots+' focuri';
+  $('#stot').textContent=String(tot);$('#sshots').textContent=T.length+(T.length===1?' țintă':' ținte')+' din '+NT+' · '+shots+' focuri';
   $('#edgeBtn').classList.toggle('hide',!allEdges);$('#edgeBtn').textContent=allEdges+' la limită ›';
   $('#save').disabled=saved||shots===0;$('#save').textContent=saved?'Salvat':'Salvează';
   if(!saved)$('#savemsg').textContent='';
@@ -685,7 +685,7 @@ function refresh(){
 function dirty(){saved=false;$('#save').disabled=false;$('#save').textContent='Salvează'}
 $('#shooter').addEventListener('input',function(){this.dataset.touched='1';dirty()});
 $('#sdate').addEventListener('change',dirty);
-$('#reset').onclick=function(){T=[];cur=-1;saved=false;edgePos=-1;$('#savemsg').textContent='';refresh();window.scrollTo({top:0})};
+$('#reset').onclick=function(){T=[];cur=-1;curDocId=null;curDocCreated=0;warnedN=-1;saved=false;edgePos=-1;$('#savemsg').textContent='';refresh();window.scrollTo({top:0})};
 
 /* ---------- salvare ---------- */
 var store={kind:'local',items:[],coll:null,ready:false};
@@ -697,13 +697,16 @@ function buildDoc(){
 $('#save').onclick=function(){
   var name=$('#shooter').value.trim();
   if(!name){$('#savemsg').textContent='Scrie numele trăgătorului înainte să salvezi.';$('#shooter').focus();window.scrollTo({top:0});return}
-  var doc=buildDoc();lsSet(LAST_KEY,name);$('#save').disabled=true;$('#savemsg').textContent='Salvez…';
-  saveDoc(doc).then(function(){saved=true;$('#save').textContent='Salvat';$('#savemsg').textContent='Seria de '+doc.total+' puncte pentru '+name+' e în istoric.';renderHist()}).catch(function(){$('#save').disabled=false;$('#savemsg').textContent='Nu am putut salva. Încearcă din nou.'});
+  if(T.length<NT&&warnedN!==T.length){warnedN=T.length;$('#savemsg').textContent='Ai doar '+T.length+(T.length===1?' țintă':' ținte')+' din '+NT+'. Adaugă-le pe celelalte sau apasă încă o dată Salvează ca să salvezi oricum.';return}
+  var doc=buildDoc();if(curDocId){doc.id=curDocId;doc.createdAt=curDocCreated||doc.createdAt}lsSet(LAST_KEY,name);$('#save').disabled=true;$('#savemsg').textContent='Salvez…';
+  saveDoc(doc).then(function(){curDocId=doc.id;curDocCreated=doc.createdAt;saved=true;$('#save').textContent='Salvat';$('#savemsg').textContent='Seria de '+doc.total+' puncte pentru '+name+' e în istoric.';renderHist()}).catch(function(){$('#save').disabled=false;$('#savemsg').textContent='Nu am putut salva. Încearcă din nou.'});
 };
 function persistLocal(){lsSet(STORE_KEY,JSON.stringify(store.items))}
 function saveDoc(doc){
   if(store.kind==='cloud'&&store.coll){return store.coll.doc(doc.id).set(doc)}
-  store.items.unshift(doc);persistLocal();return Promise.resolve();
+  var ix=-1;store.items.forEach(function(x,i){if(x.id===doc.id)ix=i});
+  if(ix>=0)store.items[ix]=doc;else store.items.unshift(doc);
+  persistLocal();return Promise.resolve();
 }
 function deleteDoc(id){
   if(store.kind==='cloud'&&store.coll){return store.coll.doc(id).delete()}
