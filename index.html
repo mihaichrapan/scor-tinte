@@ -69,6 +69,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .cvwrap{position:relative;background:#0c0f0d;aspect-ratio:1/1.04;width:100%}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.72);color:#fff;font-weight:600}
+.tools .btn{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
 .stat{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 14px 4px}
 .stat .big{font:700 52px/1 var(--display);font-variant-numeric:tabular-nums}
@@ -120,15 +121,17 @@ main{min-width:0;max-width:100%}
     <button class="btn sm" id="adj" aria-pressed="false">Mută inelele</button>
     <button class="btn sm" id="scm" aria-label="Inele mai mici">Inele −</button>
     <button class="btn sm" id="scp" aria-label="Inele mai mari">Inele +</button>
+    <button class="btn sm" id="fit">Potrivește</button>
     <button class="btn sm danger" id="del" disabled>Șterge gaura</button>
     <button class="btn sm" id="redo">Detectează din nou</button>
     <button class="btn sm danger" id="rm">Scoate ținta</button>
   </div>
+  <p class="hint hide" id="adjhint" style="padding:0 14px 8px"></p>
   <div class="stat"><div class="big" id="tscore">0<small>pct</small></div><div class="meta" id="tmeta"></div></div>
   <div class="vals" id="vals"></div>
   <button class="btn primary next hide" id="nextT">Următoarea țintă ›</button>
 </section>
-<p class="hint hide" id="canhint">Atinge o zonă goală ca să adaugi o gaură, atinge o gaură ca s-o selectezi, trage-o ca s-o muți. Două degete: mărești și muți poza. Dacă inelele nu se potrivesc cu poza, folosește „Mută inelele”.</p>
+<p class="hint hide" id="canhint">Atinge o zonă goală ca să adaugi o gaură, atinge o gaură ca s-o selectezi, trage-o ca s-o muți. Două degete: mărești și muți poza. Dacă inelele nu se potrivesc cu poza, apasă „Potrivește” (le lipește singur) sau „Mută inelele” ca să le tragi cu degetul.</p>
 
 <section class="card hide" id="summary">
   <table class="sumtable" id="sumtable"></table>
@@ -168,9 +171,9 @@ main{min-width:0;max-width:100%}
 </div>
 
 <script>
-/* detectTarget(rgba, w, h) -> {ok, cx, cy, s, holes:[{x,y}], info}
+/* detectTarget(rgba, w, h, opt) -> {ok, cx, cy, s, holes:[{x,y}], info}
    Țintă pistol aer comprimat 10 m: inel 10 = 11,5 mm diametru, pas 16 mm, negru până la inelul 7 (59,5 mm). */
-function detectTarget(rgba, w, h) {
+function detectTarget(rgba, w, h, opt) {
   function components(mask, mw, mh, minArea, keep) {
     var seen = new Uint8Array(mw * mh), stack = new Int32Array(mw * mh), out = [];
     for (var s0 = 0; s0 < mw * mh; s0++) {
@@ -197,21 +200,162 @@ function detectTarget(rgba, w, h) {
     var pp = ((yy0 * 2) * w + xx0 * 2) * 4;
     g2[yy0 * w2 + xx0] = (rgba[pp] * 77 + rgba[pp + 1] * 150 + rgba[pp + 2] * 29) >> 8;
   }
-  var disc = null, Ts = [75, 95, 120];
-  for (var ti = 0; ti < Ts.length && !disc; ti++) {
-    var dm = new Uint8Array(w2 * h2);
-    for (var k = 0; k < dm.length; k++) dm[k] = g2[k] < Ts[ti] ? 1 : 0;
-    var comps = components(dm, w2, h2, w2 * h2 * 0.01, false);
-    comps.sort(function (a, b) { return b.area - a.area; });
-    var c = comps[0];
-    if (c) {
-      var bw = c.x1 - c.x0, bh = c.y1 - c.y0;
-      if (bw > 0.2 * w2 && bw / bh > 0.85 && bw / bh < 1.18) disc = c;
-    }
+  function pctl(arr, p) { var hist = new Uint32Array(256), n = 0; for (var i = 0; i < arr.length; i += 3) { hist[arr[i]]++; n++; } var acc = 0, tgt = n * p; for (var v = 0; v < 256; v++) { acc += hist[v]; if (acc >= tgt) return v; } return 255; }
+  function closeMask(m, mw, mh) { // unește liniile albe subțiri din disc
+    var a = morph(m, mw, mh, false); return morph(a, mw, mh, true);
   }
-  if (!disc) return { ok: false, cx: w / 2, cy: h / 2, s: (0.3 * w) / 29.75, holes: [] };
-  var cx = disc.x0 + disc.x1 + 1, cy = disc.y0 + disc.y1 + 1;
-  var R = ((disc.x1 - disc.x0) + (disc.y1 - disc.y0)) / 2 + 1, s = R / 29.75;
+  function morph(src, mw, mh, erode) {
+    var tmp = new Uint8Array(mw * mh), out = new Uint8Array(mw * mh);
+    for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) {
+      var i = y * mw + x, a = src[i], l = x > 0 ? src[i - 1] : (erode ? 0 : a), rr = x < mw - 1 ? src[i + 1] : (erode ? 0 : a);
+      tmp[i] = erode ? (a & l & rr) : (a | l | rr);
+    }
+    for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) {
+      var i = y * mw + x, a = tmp[i], u = y > 0 ? tmp[i - mw] : (erode ? 0 : a), dn = y < mh - 1 ? tmp[i + mw] : (erode ? 0 : a);
+      out[i] = erode ? (a & u & dn) : (a | u | dn);
+    }
+    return out;
+  }
+  var d0 = pctl(g2, 0.03), dmed = pctl(g2, 0.5);
+  var Ts = [d0 + 20, d0 + 38, d0 + 58, 75, 95, 120, 140].filter(function (t) { return t > d0 + 8 && t < dmed - 10; });
+  Ts = Ts.filter(function (t, i) { return Ts.indexOf(t) === i; }).sort(function (a, b) { return a - b; });
+  if (!Ts.length) Ts = [75, 95, 120];
+  var disc = null, bestSc = -1;
+  function ringMean(c0x, c0y, rr, from) {
+    var sum = 0, n = 0;
+    for (var a = 0; a < 24; a++) { var an = a * 0.2618, xx = Math.round(c0x + rr * Math.cos(an)), yy = Math.round(c0y + rr * Math.sin(an)); if (xx >= 0 && yy >= 0 && xx < w2 && yy < h2) { sum += g2[yy * w2 + xx]; n++; } }
+    return n >= 12 ? sum / n : -1;
+  }
+  Ts.forEach(function (T0) {
+    var dm = new Uint8Array(w2 * h2);
+    for (var k = 0; k < dm.length; k++) dm[k] = g2[k] < T0 ? 1 : 0;
+    dm = closeMask(dm, w2, h2);
+    var comps = components(dm, w2, h2, w2 * h2 * 0.004, false);
+    comps.sort(function (a, b) { return b.area - a.area; });
+    comps.slice(0, 5).forEach(function (c) {
+      var bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1, asp = bw / bh, fill = c.area / (bw * bh);
+      if (bw < 0.08 * w2 || asp < 0.8 || asp > 1.25 || fill < 0.55 || fill > 0.9) return;
+      var ccx = (c.x0 + c.x1) / 2, ccy = (c.y0 + c.y1) / 2, Rh = (bw + bh) / 4;
+      var inn = (ringMean(ccx, ccy, 0.5 * Rh) + ringMean(ccx, ccy, 0.85 * Rh)) / 2, out = (ringMean(ccx, ccy, 1.15 * Rh) + ringMean(ccx, ccy, 1.3 * Rh)) / 2;
+      var contrast = (inn < 0 || out < 0) ? 0 : out - inn;
+      if (contrast < 18) return;
+      var sc = Math.min(contrast / 60, 1.5) + (1 - Math.abs(1 - asp) * 3) + (1 - Math.abs(fill - 0.78) * 3);
+      if (sc > bestSc + 0.12) { bestSc = sc; disc = c; }
+    });
+  });
+  var fb = { ok: false, cx: w / 2, cy: h / 2, s: (0.16 * w) / 29.75, holes: [] };
+
+  // potrivire pe liniile inelelor din disc (centru + scară): îngust = rafinare, larg = „Potrivește”
+  function fitCore(cx0, cy0, s0, wide) {
+    var R0 = 29.75 * s0, half = Math.ceil((wide ? 2.4 : 0.78) * R0) + 24;
+    var X0 = Math.max(0, Math.floor(cx0 - half)), X1 = Math.min(w, Math.ceil(cx0 + half));
+    var Y0 = Math.max(0, Math.floor(cy0 - half)), Y1 = Math.min(h, Math.ceil(cy0 + half));
+    var fw = X1 - X0, fh = Y1 - Y0;
+    if (fw < 40 || fh < 40) return null;
+    var fg = new Uint8Array(fw * fh);
+    for (var y = 0; y < fh; y++) { var pi = ((y + Y0) * w + X0) * 4, o = y * fw; for (var x = 0; x < fw; x++, pi += 4, o++) fg[o] = (rgba[pi] * 77 + rgba[pi + 1] * 150 + rgba[pi + 2] * 29) >> 8; }
+    var sat = new Float64Array((fw + 1) * (fh + 1)), satB = new Int32Array((fw + 1) * (fh + 1));
+    for (var y3 = 0; y3 < fh; y3++) {
+      var rs = 0, rb = 0;
+      for (var x3 = 0; x3 < fw; x3++) {
+        var g0 = fg[y3 * fw + x3]; rs += g0; rb += g0 > 200 ? 1 : 0;
+        sat[(y3 + 1) * (fw + 1) + x3 + 1] = sat[y3 * (fw + 1) + x3 + 1] + rs;
+        satB[(y3 + 1) * (fw + 1) + x3 + 1] = satB[y3 * (fw + 1) + x3 + 1] + rb;
+      }
+    }
+    function box(A, x, y, rad) {
+      var xa = Math.max(0, x - rad), xb = Math.min(fw, x + rad + 1), ya = Math.max(0, y - rad), yb = Math.min(fh, y + rad + 1);
+      return { v: A[yb * (fw + 1) + xb] - A[ya * (fw + 1) + xb] - A[yb * (fw + 1) + xa] + A[ya * (fw + 1) + xa], n: (xb - xa) * (yb - ya) };
+    }
+    var darkMid = d0 + 0.5 * (dmed - d0), lx = cx0 - X0, ly = cy0 - Y0, px = [], py = [], rmax = (wide ? 2.4 : 0.78) * R0, rmin = 0.1 * R0 * (wide ? 0.4 : 1);
+    for (var y4 = 0; y4 < fh; y4++) for (var x4 = 0; x4 < fw; x4++) {
+      var dd4 = Math.hypot(x4 - lx, y4 - ly);
+      if (dd4 > rmax || dd4 < rmin) continue;
+      var gv = fg[y4 * fw + x4];
+      if (gv >= 200) continue;
+      var bl = box(sat, x4, y4, 12);
+      if (wide && bl.v / bl.n > darkMid) continue;
+      if (gv - bl.v / bl.n > 12 && box(satB, x4, y4, 8).v === 0) { px.push(x4); py.push(y4); }
+    }
+    if (px.length < 400) return null;
+    function sub(n) { var NP = px.length, st = NP > n ? Math.ceil(NP / n) : 1, a = [], b = []; for (var q = 0; q < NP; q += st) { a.push(px[q]); b.push(py[q]); } return [a, b]; }
+    var RR = wide ? [5.75, 13.75, 21.75, 29.75] : [5.75, 13.75, 21.75];
+    function mk(P) {
+      var pxf = P[0], pyf = P[1];
+      return function (ccx, ccy, f) {
+        if (!wide) {
+          var sc = 0, t0 = RR[0] * s0 * f, t1 = RR[1] * s0 * f, t2 = RR[2] * s0 * f;
+          for (var n2 = 0; n2 < pxf.length; n2++) { var dx = pxf[n2] - ccx, dy = pyf[n2] - ccy, dq = Math.sqrt(dx * dx + dy * dy); if (Math.abs(dq - t0) < 1.8 || Math.abs(dq - t1) < 1.8 || Math.abs(dq - t2) < 1.8) sc++; }
+          return sc;
+        }
+        var cnt = [0, 0, 0, 0], rad = RR.map(function (r) { return r * s0 * f; });
+        for (var n3 = 0; n3 < pxf.length; n3++) {
+          var dx3 = pxf[n3] - ccx, dy3 = pyf[n3] - ccy, d3 = Math.sqrt(dx3 * dx3 + dy3 * dy3);
+          for (var k3 = 0; k3 < 4; k3++) if (Math.abs(d3 - rad[k3]) < 1.8) { cnt[k3]++; break; }
+        }
+        var tot = 0;
+        for (var k4 = 0; k4 < 4; k4++) tot += Math.min(cnt[k4] / (6.2832 * rad[k4]), 1.0);
+        return tot;
+      };
+    }
+    var bs, bcx = lx, bcy = ly, bf = 1;
+    if (!wide) {
+      var sc1 = mk(sub(9000)), base = sc1(lx, ly, 1); bs = base;
+      [0.97, 1, 1.03].forEach(function (f) { for (var ox = -12; ox <= 12; ox += 4) for (var oy = -12; oy <= 12; oy += 4) { var sc = sc1(lx + ox, ly + oy, f); if (sc > bs) { bs = sc; bcx = lx + ox; bcy = ly + oy; bf = f; } } });
+      var c0x = bcx, c0y = bcy, f0 = bf;
+      [-0.01, 0, 0.01].forEach(function (df) { for (var ox = -3; ox <= 3; ox++) for (var oy = -3; oy <= 3; oy++) { var sc = sc1(c0x + ox, c0y + oy, f0 + df); if (sc > bs) { bs = sc; bcx = c0x + ox; bcy = c0y + oy; bf = f0 + df; } } });
+      if (bs > base * 1.02) return { cx: bcx + X0, cy: bcy + Y0, s: s0 * bf };
+      return null;
+    }
+    // larg: scară 0,42×–2,3×, centru ±20 px; rafinez cei mai buni candidați distincți
+    var scC = mk(sub(3000)), cands = [], scores = [];
+    for (var f = 0.42; f <= 2.31; f *= 1.03) for (var ox = -20; ox <= 20; ox += 4) for (var oy = -20; oy <= 20; oy += 4) {
+      var sc = scC(lx + ox, ly + oy, f); scores.push(sc); cands.push([sc, ox, oy, f]);
+    }
+    cands.sort(function (a, b) { return b[0] - a[0]; });
+    scores.sort(function (a, b) { return a - b; });
+    var medS = scores[scores.length >> 1] || 0, picked = [];
+    for (var ci = 0; ci < cands.length && picked.length < 10; ci++) {
+      var cd = cands[ci], okd = true;
+      for (var pj = 0; pj < picked.length; pj++) if (Math.abs(Math.log(cd[3] / picked[pj][3])) < 0.06 && Math.hypot(cd[1] - picked[pj][1], cd[2] - picked[pj][2]) < 9) { okd = false; break; }
+      if (okd) picked.push(cd);
+    }
+    var scF = mk(sub(5000)); bs = -1;
+    picked.forEach(function (pc) {
+      var c1x = lx + pc[1], c1y = ly + pc[2], f1 = pc[3], b1 = -1, b1x = c1x, b1y = c1y, b1f = f1;
+      for (var df = -0.045; df <= 0.0451; df += 0.01) for (var ox2 = -8; ox2 <= 8; ox2 += 2) for (var oy2 = -8; oy2 <= 8; oy2 += 2) {
+        var sc2 = scF(c1x + ox2, c1y + oy2, f1 * (1 + df)); if (sc2 > b1) { b1 = sc2; b1x = c1x + ox2; b1y = c1y + oy2; b1f = f1 * (1 + df); }
+      }
+      var c2x = b1x, c2y = b1y, f2 = b1f;
+      for (var df2 = -0.008; df2 <= 0.0081; df2 += 0.002) for (var ox3 = -2; ox3 <= 2; ox3++) for (var oy3 = -2; oy3 <= 2; oy3++) {
+        var sc3 = scF(c2x + ox3, c2y + oy3, f2 * (1 + df2)); if (sc3 > b1) { b1 = sc3; b1x = c2x + ox3; b1y = c2y + oy3; b1f = f2 * (1 + df2); }
+      }
+      if (b1 > bs) { bs = b1; bcx = b1x; bcy = b1y; bf = b1f; }
+    });
+    var rl = 1.15 * 29.75 * s0 * bf, lp = [[], []];
+    for (var q9 = 0; q9 < px.length; q9++) if (Math.hypot(px[q9] - bcx, py[q9] - bcy) <= rl) { lp[0].push(px[q9]); lp[1].push(py[q9]); }
+    var st9 = lp[0].length > 6000 ? Math.ceil(lp[0].length / 6000) : 1, lp2 = [[], []];
+    for (var q8 = 0; q8 < lp[0].length; q8 += st9) { lp2[0].push(lp[0][q8]); lp2[1].push(lp[1][q8]); }
+    var fin = mk(lp2)(bcx, bcy, bf);
+    return { cx: bcx + X0, cy: bcy + Y0, s: s0 * bf, score: bs, med: medS, fin: fin };
+  }
+
+  if (opt && opt.fit) {
+    var fr = null;
+    try { fr = fitCore(opt.fit.cx, opt.fit.cy, opt.fit.s, true); } catch (e) { }
+    if (fr && fr.fin > 1.9 && fr.score > 1.8 * Math.max(fr.med, 0.03)) {
+      try { var fn = fitCore(fr.cx, fr.cy, fr.s, false); if (fn) { fr.cx = fn.cx; fr.cy = fn.cy; fr.s = fn.s; } } catch (e) { }
+      return { ok: true, cx: fr.cx, cy: fr.cy, s: fr.s, info: { score: fr.fin, med: fr.med } };
+    }
+    return { ok: false, cx: opt.fit.cx, cy: opt.fit.cy, s: opt.fit.s, info: fr ? { score: fr.fin, med: fr.med } : null };
+  }
+  var cx, cy, R, s, geom = !!(opt && opt.geom);
+  if (geom) { cx = opt.geom.cx; cy = opt.geom.cy; s = opt.geom.s; R = 29.75 * s; }
+  else {
+    if (!disc) return fb;
+    cx = disc.x0 + disc.x1 + 1; cy = disc.y0 + disc.y1 + 1;
+    R = ((disc.x1 - disc.x0) + (disc.y1 - disc.y0)) / 2 + 1; s = R / 29.75;
+  }
 
   // fereastra de lucru la rezoluție completă
   var W0 = Math.max(0, Math.floor(cx - 1.7 * R)), W1 = Math.min(w, Math.ceil(cx + 1.7 * R));
@@ -238,24 +382,13 @@ function detectTarget(rgba, w, h) {
   var Cp = chs.length ? chs[Math.floor(chs.length * 0.75)] : 40;
   var Mp = mns.length ? mns[Math.floor(mns.length * 0.8)] : 150;
   var thrCh = Math.max(16, 0.45 * Cp), thrMn = Math.min(215, Mp + 18);
+  var Hthr = 150;
   var hm = new Uint8Array(WN), R97 = 0.97 * R, R16 = 1.6 * R;
   for (var y2 = 0; y2 < wh; y2++) for (var x2 = 0; x2 < ww; x2++) {
     var dd = Math.hypot(x2 - lcx, y2 - lcy);
     if (dd > R16) continue;
     var gi = y2 * ww + x2;
-    if (dd < R97 ? wg[gi] > 150 : (wch[gi] < thrCh && wmn[gi] > thrMn)) hm[gi] = 1;
-  }
-  function morph(src, mw, mh, erode) {
-    var tmp = new Uint8Array(mw * mh), out = new Uint8Array(mw * mh);
-    for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) {
-      var i = y * mw + x, a = src[i], l = x > 0 ? src[i - 1] : (erode ? 0 : a), rr = x < mw - 1 ? src[i + 1] : (erode ? 0 : a);
-      tmp[i] = erode ? (a & l & rr) : (a | l | rr);
-    }
-    for (var y = 0; y < mh; y++) for (var x = 0; x < mw; x++) {
-      var i = y * mw + x, a = tmp[i], u = y > 0 ? tmp[i - mw] : (erode ? 0 : a), dn = y < mh - 1 ? tmp[i + mw] : (erode ? 0 : a);
-      out[i] = erode ? (a & u & dn) : (a | u | dn);
-    }
-    return out;
+    if (dd < R97 ? wg[gi] > Hthr : (wch[gi] < thrCh && wmn[gi] > thrMn)) hm[gi] = 1;
   }
   var op = hm; op = morph(op, ww, wh, true); op = morph(op, ww, wh, true); op = morph(op, ww, wh, false); op = morph(op, ww, wh, false);
   var expArea = Math.PI * Math.pow(2.25 * s, 2);
@@ -292,47 +425,8 @@ function detectTarget(rgba, w, h) {
 
   // 3. rafinare centru/scară din liniile inelelor (grosier, apoi fin)
   try {
-    var sat = new Float64Array((ww + 1) * (wh + 1)), satB = new Int32Array((ww + 1) * (wh + 1));
-    for (var y3 = 0; y3 < wh; y3++) {
-      var rs = 0, rb = 0;
-      for (var x3 = 0; x3 < ww; x3++) {
-        var g0 = wg[y3 * ww + x3]; rs += g0; rb += g0 > 200 ? 1 : 0;
-        sat[(y3 + 1) * (ww + 1) + x3 + 1] = sat[y3 * (ww + 1) + x3 + 1] + rs;
-        satB[(y3 + 1) * (ww + 1) + x3 + 1] = satB[y3 * (ww + 1) + x3 + 1] + rb;
-      }
-    }
-    function box(A, x, y, rad) {
-      var xa = Math.max(0, x - rad), xb = Math.min(ww, x + rad + 1), ya = Math.max(0, y - rad), yb = Math.min(wh, y + rad + 1);
-      return { v: A[yb * (ww + 1) + xb] - A[ya * (ww + 1) + xb] - A[yb * (ww + 1) + xa] + A[ya * (ww + 1) + xa], n: (xb - xa) * (yb - ya) };
-    }
-    var px = [], py = [], R78 = 0.78 * R, R01 = 0.1 * R;
-    for (var y4 = 0; y4 < wh; y4++) for (var x4 = 0; x4 < ww; x4++) {
-      var dd4 = Math.hypot(x4 - lcx, y4 - lcy);
-      if (dd4 > R78 || dd4 < R01) continue;
-      var gv = wg[y4 * ww + x4];
-      if (gv >= 200) continue;
-      var bl = box(sat, x4, y4, 12);
-      if (gv - bl.v / bl.n > 12 && box(satB, x4, y4, 8).v === 0) { px.push(x4); py.push(y4); }
-    }
-    if (px.length > 400) {
-      var RR = [5.75 * s, 13.75 * s, 21.75 * s];
-      var NP = px.length, stp = NP > 9000 ? Math.ceil(NP / 9000) : 1;
-      var pxf = [], pyf = [];
-      for (var q2 = 0; q2 < NP; q2 += stp) { pxf.push(px[q2]); pyf.push(py[q2]); }
-      var scoreAt = function (ccx, ccy, f) {
-        var sc = 0, t0 = RR[0] * f, t1 = RR[1] * f, t2 = RR[2] * f;
-        for (var n2 = 0; n2 < pxf.length; n2++) {
-          var dx = pxf[n2] - ccx, dy = pyf[n2] - ccy, dq = Math.sqrt(dx * dx + dy * dy);
-          if (Math.abs(dq - t0) < 1.8 || Math.abs(dq - t1) < 1.8 || Math.abs(dq - t2) < 1.8) sc++;
-        }
-        return sc;
-      };
-      var base = scoreAt(lcx, lcy, 1), bs = base, bcx = lcx, bcy = lcy, bf = 1;
-      [0.97, 1, 1.03].forEach(function (f) { for (var ox = -12; ox <= 12; ox += 4) for (var oy = -12; oy <= 12; oy += 4) { var sc = scoreAt(lcx + ox, lcy + oy, f); if (sc > bs) { bs = sc; bcx = lcx + ox; bcy = lcy + oy; bf = f; } } });
-      var c0x = bcx, c0y = bcy, f0 = bf;
-      [-0.01, 0, 0.01].forEach(function (df) { for (var ox = -3; ox <= 3; ox++) for (var oy = -3; oy <= 3; oy++) { var sc = scoreAt(c0x + ox, c0y + oy, f0 + df); if (sc > bs) { bs = sc; bcx = c0x + ox; bcy = c0y + oy; bf = f0 + df; } } });
-      if (bs > base * 1.02) { lcx = bcx; lcy = bcy; s = s * bf; }
-    }
+    var fr2 = geom ? null : fitCore(cx, cy, s, false);
+    if (fr2) { lcx = fr2.cx - W0; lcy = fr2.cy - H0; s = fr2.s; }
   } catch (e) { }
   return { ok: true, cx: lcx + W0, cy: lcy + H0, s: s, holes: holes, info: { R: R, Cp: Cp, Mp: Mp, med: med } };
 }
@@ -361,7 +455,7 @@ function tScore(t){var s=0;t.holes.forEach(function(h){s+=holeInfo(t,h).v});retu
 var workers=[],jobs={},jid=0,wq=[],wfree=[];
 function initWorkers(){
   try{
-    var src='var detectTarget='+detectTarget.toString()+';onmessage=function(e){var d=e.data;var r=detectTarget(new Uint8ClampedArray(d.buf),d.w,d.h);postMessage({id:d.id,r:r})}';
+    var src='var detectTarget='+detectTarget.toString()+';onmessage=function(e){var d=e.data;var r=detectTarget(new Uint8ClampedArray(d.buf),d.w,d.h,d.opt);postMessage({id:d.id,r:r})}';
     var url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
     var n=Math.min(2,Math.max(1,(navigator.hardwareConcurrency||4)-1));
     for(var i=0;i<n;i++){
@@ -372,11 +466,11 @@ function initWorkers(){
     }
   }catch(e){workers=[];wfree=[]}
 }
-function fallback(q){setTimeout(function(){var r=detectTarget(new Uint8ClampedArray(q.buf),q.w,q.h);var j=jobs[q.id];delete jobs[q.id];if(j)j(r)},0)}
+function fallback(q){setTimeout(function(){var r=detectTarget(new Uint8ClampedArray(q.buf),q.w,q.h,q.opt);var j=jobs[q.id];delete jobs[q.id];if(j)j(r)},0)}
 function pump(){while(wq.length&&wfree.length){var w=wfree.shift(),q=wq.shift();w.postMessage(q,[q.buf])}}
-function detectAsync(data,w,h){
+function detectAsync(data,w,h,opt){
   return new Promise(function(res){
-    var id=++jid,buf=data.buffer;jobs[id]=res;var q={id:id,buf:buf,w:w,h:h};
+    var id=++jid,buf=data.buffer;jobs[id]=res;var q={id:id,buf:buf,w:w,h:h,opt:opt};
     if(workers.length){wq.push(q);pump()}else fallback(q);
   });
 }
@@ -406,7 +500,7 @@ function addFile(file){
   }).then(function(r){applyDetect(t,r);refresh()}).catch(function(){t.busy=false;t.ok=false;t.w=t.w||800;t.h=t.h||800;refresh()});
 }
 function applyDetect(t,r){
-  t.cx=r.cx;t.cy=r.cy;t.s=r.s;t.ok=r.ok;t.holes=r.holes.map(function(h){return{x:h.x,y:h.y}});t.sel=-1;t.busy=false;t.view.fitted=false;
+  t.cx=r.cx;t.cy=r.cy;t.s=r.s;t.ok=r.ok;t.holes=r.holes.map(function(h){return{x:h.x,y:h.y}});t.sel=-1;t.busy=false;t.view.fitted=false;t.note='';
   if(!r.ok&&t===T[cur])adjust=true;
 }
 function fitView(t){var R=29.75*t.s;t.view.z=cssW/(2*1.62*R);t.view.ox=cssW/2-t.cx*t.view.z;t.view.oy=cssH/2-t.cy*t.view.z;t.view.fitted=true}
@@ -456,12 +550,13 @@ cv.addEventListener('pointerdown',function(e){
   var t=T[cur];if(!t||!t.src||t.busy)return;try{cv.setPointerCapture(e.pointerId)}catch(_){ }
   var p=pos(e);ptrs.set(e.pointerId,p);
   if(ptrs.size===1){var h=adjust?-1:hit(t,p);if(h>=0){t.sel=h;renderVals();requestDraw()}g={k:'one',start:p,last:p,moved:false,hit:h}}
-  else if(ptrs.size===2){loupe=null;var a=Array.from(ptrs.values());g={k:'pinch',d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,z0:t.view.z,m0:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},o0:{x:t.view.ox,y:t.view.oy}}}
+  else if(ptrs.size===2){loupe=null;var a=Array.from(ptrs.values());g={k:'pinch',s0:t.s,d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,z0:t.view.z,m0:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},o0:{x:t.view.ox,y:t.view.oy}}}
 });
 cv.addEventListener('pointermove',function(e){
   var t=T[cur];if(!t||!ptrs.has(e.pointerId))return;var p=pos(e);ptrs.set(e.pointerId,p);if(!g)return;
   if(g.k==='pinch'&&ptrs.size>=2){
     var a=Array.from(ptrs.values()),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),m={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+    if(adjust){t.s=Math.max(0.5,Math.min(60,g.s0*d/g.d0));requestDraw();return}
     var nz=Math.max(0.2,Math.min(14,g.z0*d/g.d0)),wx=(g.m0.x-g.o0.x)/g.z0,wy=(g.m0.y-g.o0.y)/g.z0;
     t.view.z=nz;t.view.ox=m.x-wx*nz;t.view.oy=m.y-wy*nz;requestDraw();return}
   if(g.k==='one'){
@@ -481,7 +576,7 @@ function endPtr(e){
     if(!g.moved&&g.hit<0&&!adjust&&e.type==='pointerup'){var w=toW(t,g.start);t.holes.push({x:w.x,y:w.y});t.sel=t.holes.length-1;saved=false}
     if(g.moved&&g.hit>=0)saved=false;
     g=null;loupe=null;refresh();return}
-  if(ptrs.size<2&&g&&g.k==='pinch')g=null;
+  if(ptrs.size<2&&g&&g.k==='pinch'){if(adjust){saved=false;t&&(t.note='');g=null;refresh();return}g=null}
 }
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',function(e){var t=T[cur];if(!t)return;e.preventDefault();var p=pos(e),f=e.deltaY<0?1.15:1/1.15,nz=Math.max(0.2,Math.min(14,t.view.z*f)),w=toW(t,p);t.view.z=nz;t.view.ox=p.x-w.x*nz;t.view.oy=p.y-w.y*nz;requestDraw()},{passive:false});
@@ -489,8 +584,34 @@ function zoomBy(f){var t=T[cur];if(!t)return;var p={x:cssW/2,y:cssH/2},w=toW(t,p
 $('#zin').onclick=function(){zoomBy(1.4)};$('#zout').onclick=function(){zoomBy(1/1.4)};
 $('#zfit').onclick=function(){var t=T[cur];if(t){fitView(t);requestDraw()}};
 $('#adj').onclick=function(){adjust=!adjust;refresh()};
-$('#scm').onclick=function(){var t=T[cur];if(t){t.s*=0.995;saved=false;refresh()}};
-$('#scp').onclick=function(){var t=T[cur];if(t){t.s*=1.005;saved=false;refresh()}};
+function scaleRings(f){var t=T[cur];if(!t||!t.src||t.busy)return;t.s=Math.max(0.5,Math.min(60,t.s*f));t.note='';saved=false;refresh()}
+function holdBtn(sel,f){
+  var b=$(sel),timer=0,iv=0,t0=0;
+  function step(){scaleRings(Date.now()-t0>1500?f*f:f)}
+  function stop(){clearTimeout(timer);clearInterval(iv);timer=0;iv=0}
+  b.addEventListener('pointerdown',function(e){e.preventDefault();stop();t0=Date.now();step();timer=setTimeout(function(){iv=setInterval(step,70)},380)});
+  ['pointerup','pointerleave','pointercancel'].forEach(function(n){b.addEventListener(n,stop)});
+  b.addEventListener('click',function(e){if(e.detail===0)scaleRings(f)});
+}
+holdBtn('#scm',1/1.015);holdBtn('#scp',1.015);
+function smartFit(t){
+  if(!t||!t.src||t.busy)return;
+  t.busy=true;t.note='';refresh();
+  var c2=t.src.getContext('2d',{willReadFrequently:true});
+  detectAsync(c2.getImageData(0,0,t.w,t.h).data,t.w,t.h,{fit:{cx:t.cx,cy:t.cy,s:t.s}}).then(function(r){
+    if(r&&r.ok){
+      t.cx=r.cx;t.cy=r.cy;t.s=r.s;t.ok=true;saved=false;t.view.fitted=false;
+      if(!t.holes.length){
+        return detectAsync(c2.getImageData(0,0,t.w,t.h).data,t.w,t.h,{geom:{cx:t.cx,cy:t.cy,s:t.s}}).then(function(g){
+          t.holes=(g.holes||[]).map(function(q){return{x:q.x,y:q.y}});t.sel=-1;t.busy=false;adjust=false;refresh()});
+      }
+      t.busy=false;adjust=false;refresh();
+    }else{
+      t.busy=false;t.note='Nu am putut potrivi. Trage inelele cu centrul în mijlocul discului negru, apoi apasă din nou Potrivește.';adjust=true;refresh();
+    }
+  }).catch(function(){t.busy=false;t.note='Potrivirea a eșuat. Folosește Inele −/+ și Mută inelele.';refresh()});
+}
+$('#fit').onclick=function(){smartFit(T[cur])};
 $('#del').onclick=function(){var t=T[cur];if(t&&t.sel>=0){t.holes.splice(t.sel,1);t.sel=-1;saved=false;refresh()}};
 $('#redo').onclick=function(){var t=T[cur];if(t&&t.src){t.busy=true;refresh();var id=t.src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,t.w,t.h);detectAsync(id.data,t.w,t.h).then(function(r){applyDetect(t,r);saved=false;refresh()})}};
 $('#rm').onclick=function(){if(cur<0)return;T.splice(cur,1);T.forEach(function(t,i){t.label='Ținta '+(i+1)});setCur(Math.min(cur,T.length-1));saved=false;refresh()};
@@ -526,13 +647,15 @@ function refresh(){
   if(t&&t.src&&!t.view.fitted)fitView(t);
   $('#busy').classList.toggle('hide',!(t&&t.busy));
   $('#adj').setAttribute('aria-pressed',String(adjust));
+  var ah=$('#adjhint');ah.classList.toggle('hide',!adjust);ah.textContent='Trage cu un deget = muți inelele. Două degete = mărești sau micșorezi inelele. „Potrivește” le lipește singur pe liniile țintei.';
   var sc=t&&!t.busy?tScore(t):0,edges=0;
   if(t)t.holes.forEach(function(h){if(holeInfo(t,h).gap<EDGE)edges++});
   $('#tscore').textContent='';$('#tscore').appendChild(document.createTextNode(String(sc)));var sm=document.createElement('small');sm.textContent='pct';$('#tscore').appendChild(sm);
   var meta=$('#tmeta');meta.textContent='';
   if(t){var a=document.createElement('div');a.textContent=t.holes.length+(t.holes.length===1?' gaură':' găuri')+(t.holes.length&&!t.busy?' · medie '+fmt(sc/t.holes.length,1):'');meta.appendChild(a);
     if(edges){var w=document.createElement('div');w.className='warn';w.textContent=edges+' la limită (portocaliu)';meta.appendChild(w)}
-    if(!t.ok){var w2=document.createElement('div');w2.className='warn';w2.textContent='Nu am găsit discul negru';meta.appendChild(w2)}
+    if(!t.ok){var w2=document.createElement('div');w2.className='warn';w2.textContent='Nu am găsit discul negru. Trage inelele cu centrul pe disc, apoi apasă Potrivește.';meta.appendChild(w2)}
+    if(t.note){var w4=document.createElement('div');w4.className='warn';w4.textContent=t.note;meta.appendChild(w4)}
     else if(t.holes.length!==10&&!t.busy){var w3=document.createElement('div');w3.textContent='Verifică: nu sunt 10 găuri';meta.appendChild(w3)}}
   renderVals();
   $('#nextT').classList.toggle('hide',!(cur<T.length-1));
@@ -672,7 +795,11 @@ function groupFig(holes){
   svg.style.color='var(--ink)';f.appendChild(svg);return f;
 }
 
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+if('serviceWorker' in navigator){
+  var hadCtl=!!navigator.serviceWorker.controller,reloadedOnce=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl&&!reloadedOnce&&!T.length){reloadedOnce=true;location.reload()}});
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
 initWorkers();sizeCanvas();refresh();initStore();
 })();
 </script>
