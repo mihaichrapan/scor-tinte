@@ -216,7 +216,7 @@ function detectTarget(rgba, w, h, opt) {
     }
     return out;
   }
-  var d0 = pctl(g2, 0.03), dmed = pctl(g2, 0.5);
+  var d0 = pctl(g2, 0.03), dmed = pctl(g2, 0.5), d80 = pctl(g2, 0.8);
   var Ts = [d0 + 20, d0 + 38, d0 + 58, 75, 95, 120, 140].filter(function (t) { return t > d0 + 8 && t < dmed - 10; });
   Ts = Ts.filter(function (t, i) { return Ts.indexOf(t) === i; }).sort(function (a, b) { return a - b; });
   if (!Ts.length) Ts = [75, 95, 120];
@@ -267,7 +267,7 @@ function detectTarget(rgba, w, h, opt) {
       var xa = Math.max(0, x - rad), xb = Math.min(fw, x + rad + 1), ya = Math.max(0, y - rad), yb = Math.min(fh, y + rad + 1);
       return { v: A[yb * (fw + 1) + xb] - A[ya * (fw + 1) + xb] - A[yb * (fw + 1) + xa] + A[ya * (fw + 1) + xa], n: (xb - xa) * (yb - ya) };
     }
-    var darkMid = d0 + 0.5 * (dmed - d0), lx = cx0 - X0, ly = cy0 - Y0, px = [], py = [], rmax = (wide ? 2.4 : 0.78) * R0, rmin = 0.1 * R0 * (wide ? 0.4 : 1);
+    var darkMid = d0 + 0.35 * (Math.max(d80, dmed) - d0), lx = cx0 - X0, ly = cy0 - Y0, px = [], py = [], rmax = (wide ? 2.4 : 0.78) * R0, rmin = 0.1 * R0 * (wide ? 0.4 : 1);
     for (var y4 = 0; y4 < fh; y4++) for (var x4 = 0; x4 < fw; x4++) {
       var dd4 = Math.hypot(x4 - lx, y4 - ly);
       if (dd4 > rmax || dd4 < rmin) continue;
@@ -275,12 +275,12 @@ function detectTarget(rgba, w, h, opt) {
       if (gv >= 200) continue;
       var bl = box(sat, x4, y4, 12);
       if (wide && bl.v / bl.n > darkMid) continue;
-      if (gv - bl.v / bl.n > 12 && box(satB, x4, y4, 8).v === 0) { px.push(x4); py.push(y4); }
+      if (gv - bl.v / bl.n > (wide ? 24 : 12) && box(satB, x4, y4, 8).v === 0) { px.push(x4); py.push(y4); }
     }
     if (px.length < 400) return null;
     function sub(n) { var NP = px.length, st = NP > n ? Math.ceil(NP / n) : 1, a = [], b = []; for (var q = 0; q < NP; q += st) { a.push(px[q]); b.push(py[q]); } return [a, b]; }
     var RR = wide ? [5.75, 13.75, 21.75, 29.75] : [5.75, 13.75, 21.75];
-    function mk(P) {
+    function mk(P, kt) {
       var pxf = P[0], pyf = P[1];
       return function (ccx, ccy, f) {
         if (!wide) {
@@ -288,10 +288,10 @@ function detectTarget(rgba, w, h, opt) {
           for (var n2 = 0; n2 < pxf.length; n2++) { var dx = pxf[n2] - ccx, dy = pyf[n2] - ccy, dq = Math.sqrt(dx * dx + dy * dy); if (Math.abs(dq - t0) < 1.8 || Math.abs(dq - t1) < 1.8 || Math.abs(dq - t2) < 1.8) sc++; }
           return sc;
         }
-        var cnt = [0, 0, 0, 0], rad = RR.map(function (r) { return r * s0 * f; });
+        var cnt = [0, 0, 0, 0], rad = RR.map(function (r) { return r * s0 * f; }), tl = rad.map(function (r) { return Math.max(1.8, kt * r); });
         for (var n3 = 0; n3 < pxf.length; n3++) {
           var dx3 = pxf[n3] - ccx, dy3 = pyf[n3] - ccy, d3 = Math.sqrt(dx3 * dx3 + dy3 * dy3);
-          for (var k3 = 0; k3 < 4; k3++) if (Math.abs(d3 - rad[k3]) < 1.8) { cnt[k3]++; break; }
+          for (var k3 = 0; k3 < 4; k3++) if (Math.abs(d3 - rad[k3]) < tl[k3]) { cnt[k3]++; break; }
         }
         var tot = 0;
         for (var k4 = 0; k4 < 4; k4++) tot += Math.min(cnt[k4] / (6.2832 * rad[k4]), 1.0);
@@ -300,7 +300,7 @@ function detectTarget(rgba, w, h, opt) {
     }
     var bs, bcx = lx, bcy = ly, bf = 1;
     if (!wide) {
-      var sc1 = mk(sub(9000)), base = sc1(lx, ly, 1); bs = base;
+      var sc1 = mk(sub(9000), 0), base = sc1(lx, ly, 1); bs = base;
       [0.97, 1, 1.03].forEach(function (f) { for (var ox = -12; ox <= 12; ox += 4) for (var oy = -12; oy <= 12; oy += 4) { var sc = sc1(lx + ox, ly + oy, f); if (sc > bs) { bs = sc; bcx = lx + ox; bcy = ly + oy; bf = f; } } });
       var c0x = bcx, c0y = bcy, f0 = bf;
       [-0.01, 0, 0.01].forEach(function (df) { for (var ox = -3; ox <= 3; ox++) for (var oy = -3; oy <= 3; oy++) { var sc = sc1(c0x + ox, c0y + oy, f0 + df); if (sc > bs) { bs = sc; bcx = c0x + ox; bcy = c0y + oy; bf = f0 + df; } } });
@@ -308,7 +308,7 @@ function detectTarget(rgba, w, h, opt) {
       return null;
     }
     // larg: scară 0,42×–2,3×, centru ±20 px; rafinez cei mai buni candidați distincți
-    var scC = mk(sub(3000)), cands = [], scores = [];
+    var scC = mk(sub(3000), 0.014), cands = [], scores = [];
     for (var f = 0.42; f <= 2.31; f *= 1.03) for (var ox = -20; ox <= 20; ox += 4) for (var oy = -20; oy <= 20; oy += 4) {
       var sc = scC(lx + ox, ly + oy, f); scores.push(sc); cands.push([sc, ox, oy, f]);
     }
@@ -320,7 +320,7 @@ function detectTarget(rgba, w, h, opt) {
       for (var pj = 0; pj < picked.length; pj++) if (Math.abs(Math.log(cd[3] / picked[pj][3])) < 0.06 && Math.hypot(cd[1] - picked[pj][1], cd[2] - picked[pj][2]) < 9) { okd = false; break; }
       if (okd) picked.push(cd);
     }
-    var scF = mk(sub(5000)); bs = -1;
+    var scF = mk(sub(5000), 0.006); bs = -1;
     picked.forEach(function (pc) {
       var c1x = lx + pc[1], c1y = ly + pc[2], f1 = pc[3], b1 = -1, b1x = c1x, b1y = c1y, b1f = f1;
       for (var df = -0.045; df <= 0.0451; df += 0.01) for (var ox2 = -8; ox2 <= 8; ox2 += 2) for (var oy2 = -8; oy2 <= 8; oy2 += 2) {
@@ -336,7 +336,7 @@ function detectTarget(rgba, w, h, opt) {
     for (var q9 = 0; q9 < px.length; q9++) if (Math.hypot(px[q9] - bcx, py[q9] - bcy) <= rl) { lp[0].push(px[q9]); lp[1].push(py[q9]); }
     var st9 = lp[0].length > 6000 ? Math.ceil(lp[0].length / 6000) : 1, lp2 = [[], []];
     for (var q8 = 0; q8 < lp[0].length; q8 += st9) { lp2[0].push(lp[0][q8]); lp2[1].push(lp[1][q8]); }
-    var fin = mk(lp2)(bcx, bcy, bf);
+    var fin = mk(lp2, 0.006)(bcx, bcy, bf);
     return { cx: bcx + X0, cy: bcy + Y0, s: s0 * bf, score: bs, med: medS, fin: fin };
   }
 
@@ -396,31 +396,44 @@ function detectTarget(rgba, w, h, opt) {
   var med = 0;
   if (hc.length) { var ar = hc.map(function (q) { return q.area; }).sort(function (a, b) { return a - b; }); med = ar[ar.length >> 1]; }
   var holes = [];
+  // aria unei găuri singure: mediana celor mai mici 60% dintre componente (clusterele sunt minoritare)
+  var single = 0.79 * expArea; // aria detectată a unei găuri singure ≈ 0,8 × cercul de 4,5 mm
+  function diskCover(q) { // acoperire cu discuri de mărimea unei găuri: merge și când găurile se suprapun
+    var r = Math.sqrt(single / Math.PI), r2 = r * r, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (var i = 0; i < q.xs.length; i++) { if (q.xs[i] < x0) x0 = q.xs[i]; if (q.xs[i] > x1) x1 = q.xs[i]; if (q.ys[i] < y0) y0 = q.ys[i]; if (q.ys[i] > y1) y1 = q.ys[i]; }
+    var m = Math.ceil(r) + 2, gw = x1 - x0 + 1 + 2 * m, gh = y1 - y0 + 1 + 2 * m, mask = new Uint8Array(gw * gh), cov = new Uint8Array(gw * gh);
+    for (var j = 0; j < q.xs.length; j++) mask[(q.ys[j] - y0 + m) * gw + (q.xs[j] - x0 + m)] = 1;
+    function gainAt(cx, cy) {
+      var g = 0, ri = Math.ceil(r);
+      for (var dy = -ri; dy <= ri; dy++) for (var dx = -ri; dx <= ri; dx++) {
+        if (dx * dx + dy * dy > r2) continue;
+        var k = (cy + dy) * gw + cx + dx;
+        if (mask[k]) { if (!cov[k]) g++; } else g -= 0.7;
+      }
+      return g;
+    }
+    var discs = [], maxK = 6;
+    for (var it = 0; it < maxK; it++) {
+      var best = null, bg = -1e9;
+      for (var yy = m; yy < gh - m; yy += 2) for (var xx = m; xx < gw - m; xx += 2) {
+        if (!mask[yy * gw + xx]) continue;
+        var g = gainAt(xx, yy); if (g > bg) { bg = g; best = [xx, yy]; }
+      }
+      if (!best || (it > 0 && bg < 0.17 * Math.PI * r2)) break;
+      // rafinez poziția discului (±3 px)
+      for (var dy2 = -3; dy2 <= 3; dy2++) for (var dx2 = -3; dx2 <= 3; dx2++) {
+        var px2 = best[0] + dx2, py2 = best[1] + dy2; if (px2 < m || py2 < m || px2 >= gw - m || py2 >= gh - m) continue;
+        var g2 = gainAt(px2, py2); if (g2 > bg) { bg = g2; best = [px2, py2]; }
+      }
+      discs.push(best);
+      var ri2 = Math.ceil(r);
+      for (var dy3 = -ri2; dy3 <= ri2; dy3++) for (var dx3 = -ri2; dx3 <= ri2; dx3++) if (dx3 * dx3 + dy3 * dy3 <= r2) cov[(best[1] + dy3) * gw + best[0] + dx3] = 1;
+    }
+    return discs.map(function (d) { return { x: d[0] + x0 - m, y: d[1] + y0 - m }; });
+  }
   hc.forEach(function (q) {
-    var n = med ? Math.max(1, Math.min(3, Math.round(q.area / (1.15 * med)))) : 1;
-    if (q.area < 1.5 * med) n = 1;
-    if (n === 1) { holes.push({ x: q.mx + W0, y: q.my + H0 }); return; }
-    var cs = [];
-    for (var kk = 0; kk < n; kk++) {
-      var bi = 0, bd = -1;
-      for (var j = 0; j < q.xs.length; j += 3) {
-        var dm2 = 1e18;
-        if (kk === 0) dm2 = Math.pow(q.xs[j] - q.mx, 2) + Math.pow(q.ys[j] - q.my, 2);
-        else cs.forEach(function (cc) { var dx = q.xs[j] - cc.x, dy = q.ys[j] - cc.y; dm2 = Math.min(dm2, dx * dx + dy * dy); });
-        if (dm2 > bd) { bd = dm2; bi = j; }
-      }
-      cs.push({ x: q.xs[bi], y: q.ys[bi] });
-    }
-    for (var it = 0; it < 12; it++) {
-      var sums = cs.map(function () { return [0, 0, 0]; });
-      for (var j2 = 0; j2 < q.xs.length; j2++) {
-        var best = 0, bdist = 1e18;
-        for (var ci2 = 0; ci2 < cs.length; ci2++) { var ddx = q.xs[j2] - cs[ci2].x, ddy = q.ys[j2] - cs[ci2].y, dq = ddx * ddx + ddy * ddy; if (dq < bdist) { bdist = dq; best = ci2; } }
-        sums[best][0] += q.xs[j2]; sums[best][1] += q.ys[j2]; sums[best][2]++;
-      }
-      cs = cs.map(function (cc, ci3) { return sums[ci3][2] ? { x: sums[ci3][0] / sums[ci3][2], y: sums[ci3][1] / sums[ci3][2] } : cc; });
-    }
-    cs.forEach(function (cc) { holes.push({ x: cc.x + W0, y: cc.y + H0 }); });
+    if (q.area < 1.55 * single) { holes.push({ x: q.mx + W0, y: q.my + H0 }); return; }
+    diskCover(q).forEach(function (c) { holes.push({ x: c.x + W0, y: c.y + H0 }); });
   });
 
   // 3. rafinare centru/scară din liniile inelelor (grosier, apoi fin)
@@ -428,7 +441,7 @@ function detectTarget(rgba, w, h, opt) {
     var fr2 = geom ? null : fitCore(cx, cy, s, false);
     if (fr2) { lcx = fr2.cx - W0; lcy = fr2.cy - H0; s = fr2.s; }
   } catch (e) { }
-  return { ok: true, cx: lcx + W0, cy: lcy + H0, s: s, holes: holes, info: { R: R, Cp: Cp, Mp: Mp, med: med } };
+  return { ok: true, cx: lcx + W0, cy: lcy + H0, s: s, holes: holes, info: { R: R, Cp: Cp, Mp: Mp, med: med, hc: hc.map(function (q) { return [Math.round(q.mx + W0), Math.round(q.my + H0), q.area]; }) } };
 }
 
 </script>
