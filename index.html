@@ -122,6 +122,7 @@ main{min-width:0;max-width:100%}
     <button class="btn sm" id="scm" aria-label="Inele mai mici">Inele −</button>
     <button class="btn sm" id="scp" aria-label="Inele mai mari">Inele +</button>
     <button class="btn sm" id="fit">Potrivește</button>
+    <button class="btn sm" id="dup" disabled>Încă o gaură aici</button>
     <button class="btn sm danger" id="del" disabled>Șterge gaura</button>
     <button class="btn sm" id="redo">Detectează din nou</button>
     <button class="btn sm danger" id="rm">Scoate ținta</button>
@@ -171,7 +172,7 @@ main{min-width:0;max-width:100%}
 </div>
 
 <script>
-/* detectTarget(rgba, w, h, opt) -> {ok, cx, cy, s, holes:[{x,y}], info}
+/* detectTarget(rgba, w, h) -> {ok, cx, cy, s, holes:[{x,y}], info}
    Țintă pistol aer comprimat 10 m: inel 10 = 11,5 mm diametru, pas 16 mm, negru până la inelul 7 (59,5 mm). */
 function detectTarget(rgba, w, h, opt) {
   function components(mask, mw, mh, minArea, keep) {
@@ -398,7 +399,7 @@ function detectTarget(rgba, w, h, opt) {
   var holes = [];
   // aria unei găuri singure: mediana celor mai mici 60% dintre componente (clusterele sunt minoritare)
   var single = 0.79 * expArea; // aria detectată a unei găuri singure ≈ 0,8 × cercul de 4,5 mm
-  function diskCover(q) { // acoperire cu discuri de mărimea unei găuri: merge și când găurile se suprapun
+  function diskCover(q, minG, maxK0) { // acoperire cu discuri de mărimea unei găuri: merge și când găurile se suprapun
     var r = Math.sqrt(single / Math.PI), r2 = r * r, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (var i = 0; i < q.xs.length; i++) { if (q.xs[i] < x0) x0 = q.xs[i]; if (q.xs[i] > x1) x1 = q.xs[i]; if (q.ys[i] < y0) y0 = q.ys[i]; if (q.ys[i] > y1) y1 = q.ys[i]; }
     var m = Math.ceil(r) + 2, gw = x1 - x0 + 1 + 2 * m, gh = y1 - y0 + 1 + 2 * m, mask = new Uint8Array(gw * gh), cov = new Uint8Array(gw * gh);
@@ -412,36 +413,44 @@ function detectTarget(rgba, w, h, opt) {
       }
       return g;
     }
-    var discs = [], maxK = 6;
+    var discs = [], gains = [], maxK = maxK0 || 6;
     for (var it = 0; it < maxK; it++) {
       var best = null, bg = -1e9;
       for (var yy = m; yy < gh - m; yy += 2) for (var xx = m; xx < gw - m; xx += 2) {
         if (!mask[yy * gw + xx]) continue;
         var g = gainAt(xx, yy); if (g > bg) { bg = g; best = [xx, yy]; }
       }
-      if (!best || (it > 0 && bg < 0.17 * Math.PI * r2)) break;
+      if (!best || (it > 0 && bg < minG * Math.PI * r2)) break;
       // rafinez poziția discului (±3 px)
       for (var dy2 = -3; dy2 <= 3; dy2++) for (var dx2 = -3; dx2 <= 3; dx2++) {
         var px2 = best[0] + dx2, py2 = best[1] + dy2; if (px2 < m || py2 < m || px2 >= gw - m || py2 >= gh - m) continue;
         var g2 = gainAt(px2, py2); if (g2 > bg) { bg = g2; best = [px2, py2]; }
       }
-      discs.push(best);
+      discs.push(best); gains.push(bg / (Math.PI * r2));
       var ri2 = Math.ceil(r);
       for (var dy3 = -ri2; dy3 <= ri2; dy3++) for (var dx3 = -ri2; dx3 <= ri2; dx3++) if (dx3 * dx3 + dy3 * dy3 <= r2) cov[(best[1] + dy3) * gw + best[0] + dx3] = 1;
     }
-    return discs.map(function (d) { return { x: d[0] + x0 - m, y: d[1] + y0 - m }; });
+    return discs.map(function (d, i) { return { x: d[0] + x0 - m, y: d[1] + y0 - m, g: gains[i] }; });
   }
+  var extras = [];
   hc.forEach(function (q) {
     if (q.area < 1.55 * single) { holes.push({ x: q.mx + W0, y: q.my + H0 }); return; }
-    diskCover(q).forEach(function (c) { holes.push({ x: c.x + W0, y: c.y + H0 }); });
+    var all = diskCover(q, 0.05, 8), nb = 0;
+    all.forEach(function (c, i) { if (i === 0 || c.g >= 0.17) { holes.push({ x: c.x + W0, y: c.y + H0 }); nb++; } else extras.push({ x: c.x + W0, y: c.y + H0, g: c.g }); });
   });
+  // o țintă are 10 focuri: dacă lipsesc găuri, completez din grămezi cu cele mai bune discuri rămase
+  var added = 0;
+  if (!(opt && opt.noFill)) {
+    extras.sort(function (a, b) { return b.g - a.g; });
+    while (holes.length < 10 && extras.length) { var ex = extras.shift(); holes.push({ x: ex.x, y: ex.y, guess: true }); added++; }
+  }
 
   // 3. rafinare centru/scară din liniile inelelor (grosier, apoi fin)
   try {
     var fr2 = geom ? null : fitCore(cx, cy, s, false);
     if (fr2) { lcx = fr2.cx - W0; lcy = fr2.cy - H0; s = fr2.s; }
   } catch (e) { }
-  return { ok: true, cx: lcx + W0, cy: lcy + H0, s: s, holes: holes, info: { R: R, Cp: Cp, Mp: Mp, med: med, hc: hc.map(function (q) { return [Math.round(q.mx + W0), Math.round(q.my + H0), q.area]; }) } };
+  return { ok: true, added: added, extras: extras.length, cx: lcx + W0, cy: lcy + H0, s: s, holes: holes, info: { R: R, Cp: Cp, Mp: Mp, med: med, hc: hc.map(function (q) { return [Math.round(q.mx + W0), Math.round(q.my + H0), q.area]; }) } };
 }
 
 </script>
@@ -513,7 +522,7 @@ function addFile(file){
   }).then(function(r){applyDetect(t,r);refresh()}).catch(function(){t.busy=false;t.ok=false;t.w=t.w||800;t.h=t.h||800;refresh()});
 }
 function applyDetect(t,r){
-  t.cx=r.cx;t.cy=r.cy;t.s=r.s;t.ok=r.ok;t.holes=r.holes.map(function(h){return{x:h.x,y:h.y}});t.sel=-1;t.busy=false;t.view.fitted=false;t.note='';
+  t.cx=r.cx;t.cy=r.cy;t.s=r.s;t.ok=r.ok;t.holes=r.holes.map(function(h){return{x:h.x,y:h.y}});t.sel=-1;t.busy=false;t.view.fitted=false;t.note=r.added?'Am presupus '+(r.added===1?'o gaură':r.added+' găuri')+' în grămadă, pentru că o țintă are 10 focuri. Verific-o și mut-o sau șterge-o dacă nu e acolo.':'';
   if(!r.ok&&t===T[cur])adjust=true;
 }
 function fitView(t){var R=29.75*t.s;t.view.z=cssW/(2*1.62*R);t.view.ox=cssW/2-t.cx*t.view.z;t.view.oy=cssH/2-t.cy*t.view.z;t.view.fitted=true}
@@ -625,6 +634,7 @@ function smartFit(t){
   }).catch(function(){t.busy=false;t.note='Potrivirea a eșuat. Folosește Inele −/+ și Mută inelele.';refresh()});
 }
 $('#fit').onclick=function(){smartFit(T[cur])};
+$('#dup').onclick=function(){var t=T[cur];if(!t||t.sel<0)return;var h=t.holes[t.sel];t.holes.push({x:h.x+2.2*t.s,y:h.y+0.6*t.s});t.sel=t.holes.length-1;saved=false;refresh()};
 $('#del').onclick=function(){var t=T[cur];if(t&&t.sel>=0){t.holes.splice(t.sel,1);t.sel=-1;saved=false;refresh()}};
 $('#redo').onclick=function(){var t=T[cur];if(t&&t.src){t.busy=true;refresh();var id=t.src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,t.w,t.h);detectAsync(id.data,t.w,t.h).then(function(r){applyDetect(t,r);saved=false;refresh()})}};
 $('#rm').onclick=function(){if(cur<0)return;T.splice(cur,1);T.forEach(function(t,i){t.label='Ținta '+(i+1)});setCur(Math.min(cur,T.length-1));saved=false;refresh()};
@@ -643,7 +653,7 @@ function setCur(i){cur=i;adjust=false}
 /* ---------- interfață ---------- */
 function renderVals(){
   var t=T[cur],vb=$('#vals');vb.textContent='';if(!t)return;
-  $('#del').disabled=!(t.sel>=0);
+  $('#del').disabled=!(t.sel>=0);$('#dup').disabled=!(t.sel>=0);
   t.holes.map(function(h,i){var inf=holeInfo(t,h);return{i:i,v:inf.v,edge:inf.gap<EDGE}}).sort(function(a,b){return b.v-a.v}).forEach(function(o){var b=document.createElement('button');b.textContent=String(o.v);if(o.edge)b.className='edge';if(t.sel===o.i)b.setAttribute('aria-current','true');b.onclick=function(){t.sel=o.i;renderVals();requestDraw()};vb.appendChild(b)});
 }
 function refresh(){
