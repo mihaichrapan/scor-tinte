@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </style>
 <div class="wrap">
 <header>
-  <div><h1>Scor ținte</h1><div class="sub">Pistol aer comprimat · 10 m · calibru 4,5 mm · v10</div></div>
+  <div><h1>Scor ținte</h1><div class="sub">Pistol aer comprimat · 10 m · calibru 4,5 mm · v11</div></div>
   <div class="tabs" role="tablist"><button role="tab" id="tab-new" aria-selected="true">Serie nouă</button><button role="tab" id="tab-hist" aria-selected="false">Istoric</button></div>
 </header>
 
@@ -388,7 +388,7 @@ function detectTarget(rgba, w, h, opt) {
   chs.sort(function (a, b) { return a - b; }); mns.sort(function (a, b) { return a - b; });
   var Cp = chs.length ? chs[Math.floor(chs.length * 0.75)] : 40;
   var Mp = mns.length ? mns[Math.floor(mns.length * 0.8)] : 150;
-  var thrCh = Math.max(16, 0.45 * Cp), thrMn = Math.min(215, Mp + 18);
+  var thrCh = Math.max(16, 0.45 * Cp), thrMn = Math.min(215, Math.max(110, Mp - 8)); // găurile de pe hârtie sunt gri neutru (croma mică); pragul de luminozitate trebuie să aibă marjă largă
   var Hthr = 150;
   var hm = new Uint8Array(WN), R97 = 0.97 * R, R16 = 1.6 * R;
   for (var y2 = 0; y2 < wh; y2++) for (var x2 = 0; x2 < ww; x2++) {
