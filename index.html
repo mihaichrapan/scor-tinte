@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </style>
 <div class="wrap">
 <header>
-  <div><h1>Scor ținte</h1><div class="sub">Pistol aer comprimat · 10 m · calibru 4,5 mm · v9</div></div>
+  <div><h1>Scor ținte</h1><div class="sub">Pistol aer comprimat · 10 m · calibru 4,5 mm · v10</div></div>
   <div class="tabs" role="tablist"><button role="tab" id="tab-new" aria-selected="true">Serie nouă</button><button role="tab" id="tab-hist" aria-selected="false">Istoric</button></div>
 </header>
 
@@ -438,9 +438,12 @@ function detectTarget(rgba, w, h, opt) {
     }
     return discs.map(function (d, i) { return { x: d[0] + x0 - m, y: d[1] + y0 - m, g: gains[i] }; });
   }
+  // aria reală a unei găuri singure, măsurată pe poză (găurile mici, ne-lipite); pragul de despărțire pleacă de aici
+  var sm = hc.map(function (q) { return q.area; }).filter(function (a) { return a < 1.25 * single; }).sort(function (a, b) { return a - b; });
+  var sref = sm.length ? Math.min(single, Math.max(sm[sm.length >> 1], 0.5 * single)) : single;
   var extras = [];
   hc.forEach(function (q) {
-    if (q.area < 1.55 * single) { holes.push({ x: q.mx + W0, y: q.my + H0 }); return; }
+    if (q.area < 1.6 * sref) { holes.push({ x: q.mx + W0, y: q.my + H0 }); return; }
     var all = diskCover(q, 0.05, 8), nb = 0;
     all.forEach(function (c, i) { if (i === 0 || c.g >= 0.17) { holes.push({ x: c.x + W0, y: c.y + H0, g: c.g, c: i > 0 }); nb++; } else extras.push({ x: c.x + W0, y: c.y + H0, g: c.g }); });
   });
